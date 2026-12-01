@@ -49,7 +49,8 @@ final class Audio {
             let audioSession = AVAudioSession.sharedInstance()
             
             try audioSession.setCategory(AVAudioSession.Category.soloAmbient)
-            do { try AVAudioSession.sharedInstance().setCategory(AVAudioSession.Category.playback, options: .mixWithOthers);
+            // No .mixWithOthers: iOS only gives lock-screen / Control Center controls to non-mixable audio.
+            do { try AVAudioSession.sharedInstance().setCategory(AVAudioSession.Category.playback);
             try AVAudioSession.sharedInstance().setActive(true) } catch { print(error) }
         } catch{
             
@@ -119,6 +120,10 @@ final class Audio {
     
     // A call or Siri stops the engine; resume afterwards if the system says to and we were playing.
     private func handleInterruption(type: UInt?, options: UInt?) {
+        if let type, AVAudioSession.InterruptionType(rawValue: type) == .began {
+            delegate?.audio(didPause: self)  // keep wantsToPlay so we can resume
+            return
+        }
         guard let raw = type,
               AVAudioSession.InterruptionType(rawValue: raw) == .ended,
               let opts = options,
@@ -174,6 +179,9 @@ final class Audio {
         for i in 0...(EQNode.bands.count-1) {
             EQNode.bands[i].gain = gains[i]
         }
+    }
+    public func setVolume(_ volume: Float) {
+        player.volume = volume
     }
     public func setGain(gain : Float){
         guard let EQNode = EQNode else {

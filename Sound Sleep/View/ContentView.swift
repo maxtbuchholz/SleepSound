@@ -18,20 +18,14 @@ struct ContentView: View {
     @State private var longTimeFftData : [Float] = Array(repeating: 0, count: 30)
     @State private var prevLongTimeWaveData : [Float] = Array(repeating: 0, count: 50)
     @State private var prevLongTimeFftData : [Float] = Array(repeating: 0, count: 30)
-    @State public var soundPlaying : Bool = false
-    @State fileprivate var freqEQInner: [Float] = [0, -3, -6, -9, -12, -15, -18, -21]
-    @State private var pickedNoiseType : String = "pink"
-    @State private var pickedAudioFile : String = "whiteNoise"
-    @State private var gainSliderValue : Float = Float(15)
+    private var soundPlaying: Bool { viewModel.isPlaying }
+    // Restored from the last session; written back in the onChange handlers below.
+    @State fileprivate var freqEQInner: [Float] = (UserDefaults.standard.array(forKey: "eq") as? [Float]).flatMap { $0.count == 8 ? $0 : nil } ?? [0, -3, -6, -9, -12, -15, -18, -21]
+    @State private var pickedNoiseType : String = UserDefaults.standard.string(forKey: "noiseType") ?? "pink"
+    @State private var pickedAudioFile : String = UserDefaults.standard.string(forKey: "audioFile") ?? "whiteNoise"
+    @State private var gainSliderValue : Float = UserDefaults.standard.object(forKey: "gain") as? Float ?? 15
     @State var backgroundRotation = 0.0
     @State private var barChartWidth: CGFloat = 0
-    @State var timePickerTime : Date = Date.now
-    @State var BottomPickerTime : Date = Date.now
-    @State var seconds = 15
-    @State var hoursLeft = 0
-    @State var minutesLeft = 0
-    @State var secondsLeft = 0
-    @State var mainTimer = Timer.publish(every: TimeInterval(Int.max), on: .main, in: .common).autoconnect()
     private var  noiseTypes : NoiseTypes = NoiseTypes.init()
     //var timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
     var body: some View {
@@ -67,6 +61,7 @@ struct ContentView: View {
                         }.tint(Color.splain).overlay(
                             RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
                         ).onChange(of: pickedNoiseType) {
+                            UserDefaults.standard.set(pickedNoiseType, forKey: "noiseType")
                             Task{
                                 gainSliderValue = noiseTypes.Gains[pickedNoiseType]!
                                 viewModel.gainChanged(gain: gainSliderValue)
@@ -82,78 +77,27 @@ struct ContentView: View {
                         }.tint(Color.splain).overlay(
 RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
                         ).onChange(of: pickedAudioFile) {
+                            UserDefaults.standard.set(pickedAudioFile, forKey: "audioFile")
                             viewModel.changeAudioFile(audioFile: pickedAudioFile, currentlyPlaying: soundPlaying)
                             // The new sound gets a fresh engine, so carry the current EQ and gain over to it.
                             viewModel.gainChanged(gain: gainSliderValue)
                             Task { await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner) }
                         }
                     }
-                    ZStack
-                    {
-                        Text("\(toTimeString(num: hoursLeft)):\(toTimeString(num: minutesLeft)):\(toTimeString(num: secondsLeft))").foregroundStyle(soundPlaying ? Color.sdisabled_text : Color.plain).font(.system(size: 40)).padding(10).overlay(
+                    Menu {
+                        Picker("Sleep timer", selection: Binding(get: { viewModel.timerMinutes }, set: { viewModel.setSleepTimer(minutes: $0) })) {
+                            Text("Off").tag(0)
+                            ForEach([15, 30, 45, 60, 90, 120], id: \.self) { minutes in
+                                Text("\(minutes) minutes").tag(minutes)
+                            }
+                        }
+                    } label: {
+                        Text(timerText).foregroundStyle(Color.plain).font(.system(size: 40)).monospacedDigit().padding(10).overlay(
                             RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
-                        ).overlay(
-                            DatePicker("", selection: $timePickerTime, displayedComponents: .hourAndMinute)
-                                .datePickerStyle(CompactDatePickerStyle())
-                                .clipped()
-                                .labelsHidden()
-                                .scaleEffect(2.1)
-                                .opacity(0.02)
-                                .environment(\.locale, .init(identifier: "de"))
-                                .tint(.clear)
-                                .disabled(soundPlaying)
-                                .onTapGesture{
-                                    let baseCalendar = Calendar.current
-                                    var baseComponents = DateComponents()
-                                    baseComponents.year = 2000
-                                    baseComponents.month = 1
-                                    baseComponents.day = 1
-                                    baseComponents.hour = 0
-                                    baseComponents.minute = 0
-                                    baseComponents.second = 0
-                                    BottomPickerTime = baseCalendar.date(from: baseComponents)!
-                                    let calendar = Calendar.current
-                                    var components = DateComponents()
-                                    components.year = 2000
-                                    components.month = 1
-                                    components.day = 1
-                                    components.hour = hoursLeft
-                                    components.minute = minutesLeft
-                                    components.second = secondsLeft
-                                    timePickerTime = calendar.date(from: components)!
-                                }
-                                .onChange(of: timePickerTime) {
-                                    let difference = Calendar.current.dateComponents([.hour, .minute], from: BottomPickerTime, to: timePickerTime)
-                                    hoursLeft = difference.hour ?? 0
-                                    minutesLeft = difference.minute ?? 0
-                                    secondsLeft = 00
-
-                                }.onReceive(mainTimer) { _ in
-                                    if(secondsLeft > 0){
-                                        secondsLeft -= 1
-                                    } else if(minutesLeft > 0){
-                                        minutesLeft -= 1
-                                        secondsLeft = 59
-                                    } else if(hoursLeft > 0){
-                                        hoursLeft -= 1
-                                        minutesLeft = 59
-                                        secondsLeft = 59
-                                    } else{
-                                        secondsLeft = 0
-                                        minutesLeft = 0
-                                        hoursLeft = 0
-                                        soundPlaying = false
-                                        viewModel.PlayPause(play: soundPlaying)
-                                    }
-                                }.onChange(of: soundPlaying) {
-                                    if(soundPlaying && ((hoursLeft + minutesLeft + secondsLeft) > 0)){
-                                        mainTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-                                    }else{
-                                        mainTimer.upstream.connect().cancel()
-                                    }
-                                }
                         )
                     }
+                    .accessibilityLabel("Sleep timer")
+                    .accessibilityValue(viewModel.timerRemaining == 0 ? "Off" : "\(timerText) left")
                     ZStack{
                         Chart(Array(waveData.enumerated()), id: \.0){ index, yMag in
                             LineMark(
@@ -164,8 +108,7 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             //.onReceive(waveTimer, perform: updateWaveData)
                             .chartYAxis(.hidden).chartXAxis(.hidden).chartXScale(domain: [0, 99]).task(id: soundPlaying) { await animateMeters() }
                         Button{
-                            soundPlaying.toggle()
-                            viewModel.PlayPause(play: soundPlaying)
+                            viewModel.setPlaying(!soundPlaying)
                             transparency = 0.4
                             withAnimation(.easeOut(duration: 0.2)){
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2){
@@ -186,6 +129,7 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             .tint(.gray)
                     }.padding(EdgeInsets(top: -5, leading: 15, bottom: -5, trailing: 15))
                         .onChange(of: gainSliderValue) {
+                            UserDefaults.standard.set(gainSliderValue, forKey: "gain")
                             viewModel.gainChanged(gain: gainSliderValue)
                         }
                         .task {
@@ -205,6 +149,7 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             }
                         }.padding(.top, 10).padding(.bottom, 10)
                             .onChange(of: freqEQInner) {
+                                UserDefaults.standard.set(freqEQInner, forKey: "eq")
                                 Task { await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner) }
                             }
                     }.frame(maxHeight: .infinity)//.background(Color.sbackground)
@@ -246,12 +191,9 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
         }
         return sNum
     }
-    private func toTimeString(num: Int) -> String {
-        var sNum = "\(num)"
-        for _ in sNum.count..<(2){
-            sNum = "0" + sNum
-        }
-        return sNum
+    private var timerText: String {
+        let s = viewModel.timerRemaining
+        return String(format: "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
     }
 }
 #Preview {
