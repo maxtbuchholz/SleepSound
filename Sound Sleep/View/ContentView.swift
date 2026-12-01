@@ -83,6 +83,9 @@ struct ContentView: View {
 RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
                         ).onChange(of: pickedAudioFile) {
                             viewModel.changeAudioFile(audioFile: pickedAudioFile, currentlyPlaying: soundPlaying)
+                            // The new sound gets a fresh engine, so carry the current EQ and gain over to it.
+                            viewModel.gainChanged(gain: gainSliderValue)
+                            Task { await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner) }
                         }
                     }
                     ZStack
