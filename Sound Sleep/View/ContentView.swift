@@ -11,7 +11,8 @@ import Accelerate
 struct ContentView: View {
     let viewModel: AudioContentViewModel
     init(viewModel: AudioContentViewModel) { self.viewModel = viewModel }
-    @State private var transparency = 0.0
+    @ScaledMetric(relativeTo: .largeTitle) private var playIconSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .callout) private var bandLabelWidth: CGFloat = 40
     @State private var waveData : [Float] = Array(repeating: 0, count: 100)
     @State private var fftData : [Float] = Array(repeating: 0, count: 30)
     @State private var longTimeWaveData : [Float] = Array(repeating: 0, count: 50)
@@ -50,6 +51,7 @@ struct ContentView: View {
                         .offset(x: -size.width/4, y: size.height/2)
                 }.rotationEffect(Angle(degrees: backgroundRotation))
                 VStack{
+                    GlassEffectContainer {
                     HStack{
                         Picker("Noise Type", selection: $pickedNoiseType) {
                             Text("White").tag("white")
@@ -58,9 +60,8 @@ struct ContentView: View {
                             Text("Green").tag("green")
                             Text("Blue").tag("blue")
                             Text("Violet").tag("violet")
-                        }.tint(Color.splain).overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
-                        ).onChange(of: pickedNoiseType) {
+                        }.tint(Color.splain).glassEffect(.regular.interactive(), in: .capsule)
+                        .onChange(of: pickedNoiseType) {
                             UserDefaults.standard.set(pickedNoiseType, forKey: "noiseType")
                             Task{
                                 gainSliderValue = noiseTypes.Gains[pickedNoiseType]!
@@ -74,15 +75,15 @@ struct ContentView: View {
                             Text("Rain").tag("rainWindow")
                             Text("Rain 2").tag("rainGarage")
                             Text("Trees").tag("trees")
-                        }.tint(Color.splain).overlay(
-RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
-                        ).onChange(of: pickedAudioFile) {
+                        }.tint(Color.splain).glassEffect(.regular.interactive(), in: .capsule)
+                        .onChange(of: pickedAudioFile) {
                             UserDefaults.standard.set(pickedAudioFile, forKey: "audioFile")
                             viewModel.changeAudioFile(audioFile: pickedAudioFile, currentlyPlaying: soundPlaying)
                             // The new sound gets a fresh engine, so carry the current EQ and gain over to it.
                             viewModel.gainChanged(gain: gainSliderValue)
                             Task { await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner) }
                         }
+                    }
                     }
                     Menu {
                         Picker("Sleep timer", selection: Binding(get: { viewModel.timerMinutes }, set: { viewModel.setSleepTimer(minutes: $0) })) {
@@ -92,9 +93,11 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             }
                         }
                     } label: {
-                        Text(timerText).foregroundStyle(Color.plain).font(.system(size: 40)).monospacedDigit().padding(10).overlay(
-                            RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).allowsHitTesting(false)
-                        )
+                        Label(timerText, systemImage: viewModel.timerRemaining == 0 ? "moon.zzz" : "moon.zzz.fill")
+                            .font(.system(.largeTitle, design: .rounded, weight: .medium)).monospacedDigit()
+                            .foregroundStyle(Color.plain)
+                            .padding(.horizontal, 22).padding(.vertical, 10)
+                            .glassEffect(.regular.interactive(), in: .capsule)
                     }
                     .accessibilityLabel("Sleep timer")
                     .accessibilityValue(viewModel.timerRemaining == 0 ? "Off" : "\(timerText) left")
@@ -107,27 +110,26 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                         }.foregroundStyle(Color.squinary).frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
                             //.onReceive(waveTimer, perform: updateWaveData)
                             .chartYAxis(.hidden).chartXAxis(.hidden).chartXScale(domain: [0, 99]).task(id: soundPlaying) { await animateMeters() }
+                            .accessibilityHidden(true)
                         Button{
                             viewModel.setPlaying(!soundPlaying)
-                            transparency = 0.4
-                            withAnimation(.easeOut(duration: 0.2)){
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2){
-                                    transparency = 0.0
-                                }
-                            }
                         } label :{
-                            ZStack{
-                                Circle().frame(width: 110, height: 110).opacity(transparency).tint(Color.saccent)
-                                Image(systemName: "pause.fill").font(.system(size: 64)).scaleEffect(soundPlaying ? 1 : 0).opacity(soundPlaying ? 1 : 0).animation(.interpolatingSpring(stiffness: 170, damping: 15), value: soundPlaying).tint(Color.splain)
-                                Image(systemName: "play.fill").font(.system(size: 64)).scaleEffect(soundPlaying ? 0 : 1).opacity(soundPlaying ? 0 : 1).animation(.interpolatingSpring(stiffness: 170, damping: 15), value: !soundPlaying).tint(Color.splain)
-                            }//.overlay(Circle().stroke(Color.splain, lineWidth: 1)).background(Color.sbackground)
+                            Image(systemName: soundPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: playIconSize))
+                                .contentTransition(.symbolEffect(.replace))
+                                .foregroundStyle(Color.splain)
+                                .frame(width: playIconSize * 1.7, height: playIconSize * 1.7)
                         }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .accessibilityLabel(soundPlaying ? "Pause" : "Play")
                     }.containerRelativeFrame(.vertical) { height, _ in height / 6 }
+                    VStack(spacing: 6) {
                     HStack{
-                        Text("Gain")
+                        Text("Gain").font(.headline)
                         Slider(value: $gainSliderValue, in: 0...30) { Text("Gain") }
                             .tint(.gray)
-                    }.padding(EdgeInsets(top: -5, leading: 15, bottom: -5, trailing: 15))
+                    }
                         .onChange(of: gainSliderValue) {
                             UserDefaults.standard.set(gainSliderValue, forKey: "gain")
                             viewModel.gainChanged(gain: gainSliderValue)
@@ -137,24 +139,27 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             viewModel.gainChanged(gain: gainSliderValue)
                             await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner)
                         }
-                    VStack{
+                    Divider()
                         VStack{
                             ForEach(viewModel.frequencies.indices, id: \.self) { i in
                                 HStack{
                                     Slider(value: $freqEQInner[i], in: -42...0) { Text("\(viewModel.frequencies[i]) hertz") }
                                         .tint(.gray)
-                                    Text(toStringWithLength(num: viewModel.frequencies[i], length: 5))
-                                }.padding(.leading, 20)
-                                    .padding(.trailing, 20)
+                                    Text(bandName(viewModel.frequencies[i]))
+                                        .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                                        .frame(minWidth: bandLabelWidth, alignment: .trailing)
+                                        .accessibilityHidden(true)  // the slider already says "125 hertz"
+                                }
                             }
-                        }.padding(.top, 10).padding(.bottom, 10)
+                        }
                             .onChange(of: freqEQInner) {
                                 UserDefaults.standard.set(freqEQInner, forKey: "eq")
                                 Task { await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner) }
                             }
-                    }.frame(maxHeight: .infinity)//.background(Color.sbackground)
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).shadow(radius: 10).allowsHitTesting(false))
-                        .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+                    }
+                        .padding(.horizontal, 20).padding(.vertical, 14)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+                        .padding(.horizontal, 15)
                     Spacer()
                     Chart(Array(fftData.enumerated()), id: \.0){ index, yMag in
                         BarMark(
@@ -164,9 +169,12 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                         )
                     }.foregroundStyle(Color.squinary).chartYAxis(.hidden).chartXAxis(.hidden).chartYScale(domain: [0, 8]).chartXScale(domain: [0, 29]).frame(maxHeight: .infinity)
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barChartWidth = $0 }.ignoresSafeArea(edges: .bottom)
+                        .accessibilityHidden(true)
                 }.frame(maxHeight: .infinity).ignoresSafeArea(edges: .bottom)
             }
         }
+        // Everything is on one screen, so cap text growth where nine sliders still fit.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
     // Runs only while playing; .task(id:) cancels it on pause so the app is idle when silent.
     func animateMeters() async {
@@ -184,12 +192,8 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
         }
     }
     //let waveTimer = Timer.publish(every: 0.2, on: RunLoop.main, in: .common).autoconnect()
-    private func toStringWithLength(num: Int, length: Int) -> String {
-        var sNum = "\(num)"
-        for _ in sNum.count..<(length){
-            sNum = " " + sNum
-        }
-        return sNum
+    private func bandName(_ hz: Int) -> String {
+        hz >= 1000 ? "\(hz / 1000)k" : "\(hz)"
     }
     private var timerText: String {
         let s = viewModel.timerRemaining
