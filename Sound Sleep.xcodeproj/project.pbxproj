@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3D024F3223AAB242108A364F /* SoundCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936721647AEF43FA6E22AF23 /* SoundCatalog.swift */; };
 		67095C252BD099610008726A /* rainWindow.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67095C232BD099610008726A /* rainWindow.mp3 */; };
 		67095C262BD099610008726A /* whiteNoise.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67095C242BD099610008726A /* whiteNoise.mp3 */; };
 		671BEA2A2BCB123E0036C356 /* Sleep_SoundApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671BEA292BCB123E0036C356 /* Sleep_SoundApp.swift */; };
@@ -23,6 +24,8 @@
 		678068A52BDCA2D000822ED4 /* trees.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 678068A42BDCA2D000822ED4 /* trees.mp3 */; };
 		67A6D4822BE1CF7A0039D90D /* rainGarage.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67A6D4812BE1CF790039D90D /* rainGarage.mp3 */; };
 		67D833E02BCDEA6F00FAC54F /* NoiseTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */; };
+		F2DD5BE3EFADB91475C58C1C /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */; };
+		F3E3FFE2C8613305332FC329 /* AdjustSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70457481137A6DB201655EF0 /* AdjustSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +66,9 @@
 		678068A42BDCA2D000822ED4 /* trees.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = trees.mp3; sourceTree = "<group>"; };
 		67A6D4812BE1CF790039D90D /* rainGarage.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = rainGarage.mp3; sourceTree = "<group>"; };
 		67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseTypes.swift; sourceTree = "<group>"; };
+		70457481137A6DB201655EF0 /* AdjustSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdjustSheet.swift; sourceTree = "<group>"; };
+		936721647AEF43FA6E22AF23 /* SoundCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoundCatalog.swift; sourceTree = "<group>"; };
+		9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Backdrop.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -162,6 +168,8 @@
 			isa = PBXGroup;
 			children = (
 				671BEA2B2BCB123E0036C356 /* ContentView.swift */,
+				9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */,
+				70457481137A6DB201655EF0 /* AdjustSheet.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -184,6 +192,7 @@
 				671BEA5F2BCB893B0036C356 /* FFT.swift */,
 				67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */,
 				6751F1452BCF22D500AFAEFF /* Color.swift */,
+				936721647AEF43FA6E22AF23 /* SoundCatalog.swift */,
 			);
 			path = Class;
 			sourceTree = "<group>";
@@ -329,6 +338,9 @@
 				671BEA2A2BCB123E0036C356 /* Sleep_SoundApp.swift in Sources */,
 				671BEA602BCB893B0036C356 /* FFT.swift in Sources */,
 				671BEA552BCB13370036C356 /* AudioContentViewModel.swift in Sources */,
+				3D024F3223AAB242108A364F /* SoundCatalog.swift in Sources */,
+				F2DD5BE3EFADB91475C58C1C /* Backdrop.swift in Sources */,
+				F3E3FFE2C8613305332FC329 /* AdjustSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
