@@ -8,6 +8,7 @@
 import Foundation
 import AVFoundation
 import Accelerate
+import os
 protocol AudioDelegate: AnyObject {
     func audio(didStart manager: Audio)
     func audio(didStop manager: Audio)
@@ -21,8 +22,12 @@ class Audio {
     private let audioEngine = AVAudioEngine()
     private var audioFileBuffer: AVAudioPCMBuffer?
     private var EQNode: AVAudioUnitEQ?
-    public var waveMag : [Float] = []
-    public var fftMag : [Float] = []
+    // The audio tap writes these on the render thread while the UI reads them, so they sit behind a lock.
+    private let meters = OSAllocatedUnfairLock(initialState: (wave: [Float](), fft: [Float]()))
+    public var waveMag : [Float] { meters.withLock { $0.wave } }
+    public var fftMag : [Float] { meters.withLock { $0.fft } }
+    private var wantsToPlay = false
+    private var interruptionObserver: NSObjectProtocol?
     init?(music: String, frequencies: [Int]) {
         setUpEngine(with: music, frequencies: frequencies)
     }
@@ -84,19 +89,17 @@ class Audio {
         audioEngine.mainMixerNode.installTap(
             onBus: 0,
             bufferSize: UInt32(bufferSize),
-            format: nil){ [self] buffer, _ in
+            format: nil){ [meters] buffer, _ in
                 //let samples = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count:arraySize))
-                let samples = buffer.floatChannelData?[0]
-                if(waveMag.count != waveDisplaySize){
-                    waveMag = Array(repeating: Float(0.0), count: waveDisplaySize)
-                }
-                    for i in 0..<(bufferSize){
-                        if(i < waveDisplaySize){
-                            waveMag[i] = (samples?[i])!
-                        }
-                }
-                fftMag = FFT.vfft(data: samples!, setup: fftSetup!)
+                // The tap's buffer size is only a request; skip short buffers so the FFT never reads past the end.
+                guard let samples = buffer.floatChannelData?[0], let fftSetup, buffer.frameLength >= UInt32(bufferSize) else { return }
+                let wave = Array(UnsafeBufferPointer(start: samples, count: waveDisplaySize))
+                let fft = FFT.vfft(data: samples, setup: fftSetup)
+                meters.withLock { $0 = (wave, fft) }
             }
+        interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            self?.handleInterruption(note)
+        }
         engineStart()
     }
     public func isEngineRunning() -> Bool {
@@ -112,17 +115,43 @@ class Audio {
         }
     }
     
+    // A call or Siri stops the engine; resume afterwards if the system says to and we were playing.
+    private func handleInterruption(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended,
+              let opts = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt,
+              AVAudioSession.InterruptionOptions(rawValue: opts).contains(.shouldResume),
+              wantsToPlay else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        play()
+    }
+    
     public func play() {
+        wantsToPlay = true
+        // The engine can be stopped by an interruption or a route change; restart it so play isn't silent.
+        if !audioEngine.isRunning {
+            engineStart()
+            // Re-queue the loop in case the stop dropped it; it restarts from the top, which is fine for ambient loops.
+            player.stop()
+            if let audioFileBuffer {
+                player.scheduleBuffer(audioFileBuffer, at: nil, options: .loops, completionHandler: nil)
+            }
+        }
         player.play()
         delegate?.audio(didStart: self)
     }
     
     public func stop() {
+        wantsToPlay = false
         player.stop()
         delegate?.audio(didStop: self)
     }
     
     public func end(){
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+        }
+        audioEngine.mainMixerNode.removeTap(onBus: 0)
         audioEngine.stop()
         do {
             try AVAudioSession.sharedInstance().setActive(false)
@@ -132,8 +161,9 @@ class Audio {
     }
     
     public func pause() {
+        wantsToPlay = false
         player.pause()
-        delegate?.audio(didStart: self)
+        delegate?.audio(didPause: self)
     }
     public func setEquailizerOptions(gains: [Float]) async {
         guard let EQNode = EQNode else {

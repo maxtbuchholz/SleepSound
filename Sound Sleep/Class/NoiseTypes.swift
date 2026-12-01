@@ -26,8 +26,7 @@ class NoiseTypes{
         self.Gains["violet"] = 10
     }
     private func whiteNoise(values: [Int]) ->[Float]{
-        var noiseDB = Array(repeating: Float(0.0), count: values.count)
-        return noiseDB
+        return Array(repeating: Float(0.0), count: values.count)
     }
     private func pinkNoise(values: [Int]) ->[Float]{
         var noiseDB = Array(repeating: Float(0.0), count: values.count)
@@ -40,7 +39,6 @@ class NoiseTypes{
     }
     private func greenNoise(values: [Int]) ->[Float]{
         var noiseDB = Array(repeating: Float(0.0), count: values.count)
-        let initial = Float(values[0])
         for i in 0..<(noiseDB.count){
             let octDiff = abs(log(Float(values[i]) / 500) / log(Float(2)))
             noiseDB[i] = octDiff * -5

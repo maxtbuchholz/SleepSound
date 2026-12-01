@@ -2,7 +2,7 @@ import SwiftUI
 struct SwiftUISlider: UIViewRepresentable {
 
   final class Coordinator: NSObject {
-    @State var value: Binding<Float>
+    var value: Binding<Float>
     init(value: Binding<Float>) {
       self.value = value
     }
@@ -16,7 +16,6 @@ struct SwiftUISlider: UIViewRepresentable {
   var maxTrackColor: UIColor? = .white
   var maximumValue: Float = 1
   var minimumValue: Float = 0
-    var action: () async -> Void
 
   @Binding var value: Float
 
@@ -43,10 +42,8 @@ struct SwiftUISlider: UIViewRepresentable {
   }
 
   func updateUIView(_ uiView: UISlider, context: Context) {
+    context.coordinator.value = $value
     uiView.value = Float(self.value)
-      Task{
-          await action()
-      }
   }
 
   func makeCoordinator() -> SwiftUISlider.Coordinator {

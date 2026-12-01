@@ -10,7 +10,8 @@ import Charts
 import UIKit
 import Accelerate
 struct ContentView: View {
-    @ObservedObject private var viewModel : AudioContentViewModel
+    // StateObject so SwiftUI keeps one audio engine for the view's lifetime instead of rebuilding it on redraws.
+    @StateObject private var viewModel = AudioContentViewModel(audioFile: "whiteNoise")
     @State private var transparency = 0.0
     @State private var waveData : [Float] = Array(repeating: 0, count: 100)
     @State private var fftData : [Float] = Array(repeating: 0, count: 30)
@@ -23,8 +24,6 @@ struct ContentView: View {
     @State private var pickedNoiseType : String = "pink"
     @State private var pickedAudioFile : String = "whiteNoise"
     @State private var gainSliderValue : Float = Float(15)
-    @State var eQNeedsUpdate: Bool = false
-    @State var gainNeedsUpdate: Bool = false
     @State var backgroundRotation = 0.0
     @State var timePickerTime : Date = Date.now
     @State var BottomPickerTime : Date = Date.now
@@ -160,7 +159,7 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             ).interpolationMethod(.catmullRom)
                         }.foregroundColor(Color.squinary).frame(width: UIScreen.main.bounds.width, height: 200)
                             //.onReceive(waveTimer, perform: updateWaveData)
-                            .chartYAxis(.hidden).chartXAxis(.hidden).chartXScale(domain: [0, 99]).onAppear{updateWaveData(tS: Date.now)}
+                            .chartYAxis(.hidden).chartXAxis(.hidden).chartXScale(domain: [0, 99]).task(id: soundPlaying) { await animateMeters() }
                         Button{
                             soundPlaying.toggle()
                             viewModel.PlayPause(play: soundPlaying)
@@ -186,13 +185,20 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                             maxTrackColor: UIColor.lightGray,
                             maximumValue: 30,
                             minimumValue: 0,
-                            action: gainSliderInnerUpdateValue,
                             value: $gainSliderValue
                         )
                     }.padding(EdgeInsets(top: -5, leading: 15, bottom: -5, trailing: 15))
+                        .onChange(of: gainSliderValue) {
+                            viewModel.gainChanged(gain: gainSliderValue)
+                        }
+                        .task {
+                            // Apply the starting noise preset; before this the engine played flat at gain 1 while the UI showed Pink.
+                            viewModel.gainChanged(gain: gainSliderValue)
+                            await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner)
+                        }
                     VStack{
                         VStack{
-                            ForEach(0..<viewModel.frequencies.count) { i in
+                            ForEach(viewModel.frequencies.indices, id: \.self) { i in
                                 HStack{
                                     SwiftUISlider(
                                         thumbColor: UIColor.white,
@@ -200,7 +206,6 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                                         maxTrackColor: UIColor.lightGray,
                                         maximumValue: 0,
                                         minimumValue: -42,
-                                        action: sliderInnerUpdateValue,
                                         value: $freqEQInner[i]
                                     )
                                     Text(toStringWithLength(num: viewModel.frequencies[i], length: 5))
@@ -208,6 +213,9 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                                     .padding(.trailing, 20)
                             }
                         }.padding(.top, 10).padding(.bottom, 10)
+                            .onChange(of: freqEQInner) {
+                                Task { await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner) }
+                            }
                     }.frame(maxHeight: .infinity)//.background(Color.sbackground)
                         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.splain, lineWidth: 1).fill(.white).opacity(0.1).shadow(radius: 10).allowsHitTesting(false))
                         .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
@@ -223,65 +231,35 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
             }
         }
     }
-    func updateWaveData(tS : Date){
-        backgroundRotation += 1
-        if(eQNeedsUpdate){
-            Task{
-                await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner)
-            }
-            eQNeedsUpdate = false
-        }
-        if(gainNeedsUpdate){
-            viewModel.gainChanged(gain: gainSliderValue)
-            gainNeedsUpdate = false
-        }
-        withAnimation(.linear(duration: 0.18)) {
-            
-            if(soundPlaying){
+    // Runs only while playing; .task(id:) cancels it on pause so the app is idle when silent.
+    func animateMeters() async {
+        while soundPlaying && !Task.isCancelled {
+            backgroundRotation += 1
+            withAnimation(.linear(duration: 0.18)) {
                 waveData = viewModel.outWave()
                 fftData = viewModel.outFFTMag()
-            }else{
-                waveData = Array(repeating: 0, count: waveData.count)
-                fftData = Array(repeating: 0, count: fftData.count)
             }
+            try? await Task.sleep(for: .milliseconds(160))
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
-            updateWaveData(tS: Date.now)
+        withAnimation(.linear(duration: 0.18)) {
+            waveData = Array(repeating: 0, count: waveData.count)
+            fftData = Array(repeating: 0, count: fftData.count)
         }
     }
     //let waveTimer = Timer.publish(every: 0.2, on: RunLoop.main, in: .common).autoconnect()
     private func toStringWithLength(num: Int, length: Int) -> String {
         var sNum = "\(num)"
-        for i in sNum.count..<(length){
+        for _ in sNum.count..<(length){
             sNum = " " + sNum
         }
         return sNum
     }
     private func toTimeString(num: Int) -> String {
         var sNum = "\(num)"
-        for i in sNum.count..<(2){
+        for _ in sNum.count..<(2){
             sNum = "0" + sNum
         }
         return sNum
-    }
-    init() {
-        self.viewModel = AudioContentViewModel.init(audioFile: "whiteNoise")
-        self.waveData = Array(repeating: 0, count: 400)
-        self.fftData  = Array(repeating: 0, count: 40)
-        self.soundPlaying = false
-        self.freqEQInner = [0, -6, -9, -12, -18, -21]
-        self.pickedNoiseType  = "pink"
-        self.pickedAudioFile = "whiteNoise"
-        self.gainSliderValue = Float(15)
-        self.transparency = 0.0
-//        self.contentClass = ContentClass.init()
-//        self.contentClass.SetValues(freqEQInner: &freqEQInner, viewModel: viewModel, pickedNoiseType: &pickedNoiseType)
-    }
-    func sliderInnerUpdateValue() async{
-        eQNeedsUpdate = true
-    }
-    func gainSliderInnerUpdateValue() async{
-        gainNeedsUpdate = true
     }
 }
 #Preview {
