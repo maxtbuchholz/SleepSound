@@ -9,6 +9,8 @@ import Foundation
 import AVFoundation
 import Observation
 import MediaPlayer
+import ActivityKit
+import WidgetKit
 
 @MainActor @Observable
 final class AudioContentViewModel {
@@ -23,7 +25,7 @@ final class AudioContentViewModel {
     let bufferSize = 1024
     var halfbufferSize = 256
     private var outerInnerFrequencyPercentages: [[Int : Float]] = []
-    static let soundNames = ["whiteNoise": "Noise", "rainWindow": "Rain", "rainGarage": "Rain 2", "trees": "Trees"]
+    private var liveActivity: Activity<SleepTimerAttributes>?
     private var audioFile: String
     private(set) var isPlaying = false
     // Sleep timer: the chosen length (saved) and the seconds left; 0 minutes means off.
@@ -81,6 +83,15 @@ final class AudioContentViewModel {
         timerRemaining = timerMinutes * 60
         audio.delegate = self
         setupRemoteCommands()
+        PlaybackBridge.setPlaying = { [weak self] play in self?.setPlaying(play) }
+        PlaybackBridge.isPlaying = { [weak self] in self?.isPlaying ?? false }
+        // A Live Activity left over from a previous run (app killed) no longer matches anything.
+        Task {
+            for stale in Activity<SleepTimerAttributes>.activities {
+                await stale.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+        publishState()
     }
     
     // MARK: Playback state, lock screen and sleep timer
@@ -105,6 +116,45 @@ final class AudioContentViewModel {
         if isPlaying && timerRemaining > 0 {
             startCountdown()
         }
+        publishState()
+    }
+    
+    // Tells the Lock Screen widget, the Control Center toggle and the Live Activity what's going on.
+    private func publishState() {
+        let sound = SoundCatalog.sound(audioFile)
+        let timerOn = timerMinutes > 0 && timerRemaining > 0
+        let endDate = Date.now.addingTimeInterval(Double(timerRemaining))
+        SharedState.write(SharedSnapshot(soundName: sound.name, symbol: sound.symbol, isPlaying: isPlaying,
+                                         timerEnd: timerOn && isPlaying ? endDate : nil,
+                                         timerTotal: timerMinutes * 60, timerRemaining: timerRemaining))
+        WidgetCenter.shared.reloadAllTimelines()
+        ControlCenter.shared.reloadAllControls()
+
+        // Live Activity only while a sleep timer is set and has been started; it stays (paused) until the timer is cleared or ends.
+        guard timerOn, isPlaying || liveActivity != nil else {
+            endLiveActivity()
+            return
+        }
+        let state = SleepTimerAttributes.ContentState(soundName: sound.name, symbol: sound.symbol, isPlaying: isPlaying,
+                                                      endDate: endDate, remaining: timerRemaining)
+        if let liveActivity {
+            // Activity isn't Sendable, so look it up by id inside the task rather than capturing it.
+            let id = liveActivity.id
+            Task { await Self.activity(id)?.update(ActivityContent(state: state, staleDate: nil)) }
+        } else if ActivityAuthorizationInfo().areActivitiesEnabled {
+            liveActivity = try? Activity.request(attributes: SleepTimerAttributes(), content: ActivityContent(state: state, staleDate: nil))
+        }
+    }
+    
+    private func endLiveActivity() {
+        guard let liveActivity else { return }
+        self.liveActivity = nil
+        let id = liveActivity.id
+        Task { await Self.activity(id)?.end(nil, dismissalPolicy: .immediate) }
+    }
+    
+    private nonisolated static func activity(_ id: String) -> Activity<SleepTimerAttributes>? {
+        Activity<SleepTimerAttributes>.activities.first { $0.id == id }
     }
     
     private func startCountdown() {
@@ -118,6 +168,8 @@ final class AudioContentViewModel {
                 if timerRemaining <= 0 {
                     setPlaying(false)
                     timerRemaining = timerMinutes * 60  // ready for next time
+                    endLiveActivity()
+                    publishState()
                     return
                 }
             }
@@ -144,8 +196,9 @@ final class AudioContentViewModel {
     }
     
     private func updateNowPlaying() {
+        publishState()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: Self.soundNames[audioFile] ?? "Soft Sleep",
+            MPMediaItemPropertyTitle: SoundCatalog.sound(audioFile).name,
             MPMediaItemPropertyArtist: "Soft Sleep",
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
