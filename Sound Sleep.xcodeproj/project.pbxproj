@@ -20,7 +20,6 @@
 		671BEA5E2BCB1CB20036C356 /* Audio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671BEA5D2BCB1CB20036C356 /* Audio.swift */; };
 		671BEA602BCB893B0036C356 /* FFT.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671BEA5F2BCB893B0036C356 /* FFT.swift */; };
 		6751F1462BCF22D500AFAEFF /* Color.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6751F1452BCF22D500AFAEFF /* Color.swift */; };
-		6751F1492BCF2A7500AFAEFF /* SwiftUISlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6751F1482BCF2A7500AFAEFF /* SwiftUISlider.swift */; };
 		678068A52BDCA2D000822ED4 /* trees.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 678068A42BDCA2D000822ED4 /* trees.mp3 */; };
 		67A6D4822BE1CF7A0039D90D /* rainGarage.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67A6D4812BE1CF790039D90D /* rainGarage.mp3 */; };
 		67D833E02BCDEA6F00FAC54F /* NoiseTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */; };
@@ -61,7 +60,6 @@
 		671BEA5F2BCB893B0036C356 /* FFT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFT.swift; sourceTree = "<group>"; };
 		6751F1442BCF061E00AFAEFF /* Sleep-Sound-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Sleep-Sound-Info.plist"; sourceTree = SOURCE_ROOT; };
 		6751F1452BCF22D500AFAEFF /* Color.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Color.swift; sourceTree = "<group>"; };
-		6751F1482BCF2A7500AFAEFF /* SwiftUISlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftUISlider.swift; sourceTree = "<group>"; };
 		678068A42BDCA2D000822ED4 /* trees.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = trees.mp3; sourceTree = "<group>"; };
 		67A6D4812BE1CF790039D90D /* rainGarage.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = rainGarage.mp3; sourceTree = "<group>"; };
 		67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseTypes.swift; sourceTree = "<group>"; };
@@ -186,7 +184,6 @@
 				671BEA5F2BCB893B0036C356 /* FFT.swift */,
 				67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */,
 				6751F1452BCF22D500AFAEFF /* Color.swift */,
-				6751F1482BCF2A7500AFAEFF /* SwiftUISlider.swift */,
 			);
 			path = Class;
 			sourceTree = "<group>";
@@ -329,7 +326,6 @@
 				671BEA5E2BCB1CB20036C356 /* Audio.swift in Sources */,
 				6751F1462BCF22D500AFAEFF /* Color.swift in Sources */,
 				671BEA2C2BCB123E0036C356 /* ContentView.swift in Sources */,
-				6751F1492BCF2A7500AFAEFF /* SwiftUISlider.swift in Sources */,
 				671BEA2A2BCB123E0036C356 /* Sleep_SoundApp.swift in Sources */,
 				671BEA602BCB893B0036C356 /* FFT.swift in Sources */,
 				671BEA552BCB13370036C356 /* AudioContentViewModel.swift in Sources */,
@@ -421,7 +417,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -478,7 +474,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -515,7 +511,7 @@
 				PRODUCT_NAME = "Soft Sleep";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -547,7 +543,7 @@
 				PRODUCT_NAME = "Soft Sleep";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -561,12 +557,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3BVV3752R4;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sound Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sound Sleep";
 			};
@@ -581,12 +577,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3BVV3752R4;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sound Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sound Sleep";
 			};
@@ -604,7 +600,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = "Sleep Sound";
 			};
@@ -622,7 +618,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = "Sleep Sound";
 			};

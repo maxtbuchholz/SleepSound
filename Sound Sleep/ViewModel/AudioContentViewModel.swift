@@ -7,12 +7,15 @@
 
 import Foundation
 import AVFoundation
+import Observation
+import MediaPlayer
 
-class AudioContentViewModel: ObservableObject {
-    public var backFrequencies: [Int] = [63, 94, 125, 187, 250, 375, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 20000]
+@MainActor @Observable
+final class AudioContentViewModel {
+    public let backFrequencies: [Int] = [63, 94, 125, 187, 250, 375, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 20000]
     private var freqEQOuter: [Float] = Array(repeating: Float(0.0), count: 17)
-    public var frequencies: [Int] = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
-    @Published var audio : Audio
+    public let frequencies: [Int] = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    var audio : Audio
     private var logarithmicBinsFreq : [Float] = []
     private var linearToLogarithmicBins : [[Int]] = [[]]
     private var fftBinFreq : [Float] = []
@@ -20,7 +23,16 @@ class AudioContentViewModel: ObservableObject {
     let bufferSize = 1024
     var halfbufferSize = 256
     private var outerInnerFrequencyPercentages: [[Int : Float]] = []
+    static let soundNames = ["whiteNoise": "Noise", "rainWindow": "Rain", "rainGarage": "Rain 2", "trees": "Trees"]
+    private var audioFile: String
+    private(set) var isPlaying = false
+    // Sleep timer: the chosen length (saved) and the seconds left; 0 minutes means off.
+    private(set) var timerMinutes = UserDefaults.standard.integer(forKey: "sleepMinutes")
+    private(set) var timerRemaining = 0
+    private var countdown: Task<Void, Never>?
+    private let fadeSeconds = 30
     init(audioFile: String) {
+        self.audioFile = audioFile
         audio = Audio(music: audioFile, frequencies: backFrequencies)!
         //audio.setEquailizerOptions(gains: [0, -3, -6, -9, -12, -15, -18, -21, -24, -27, -30])
         //audio.setEquailizerOptions(gains: [0, -6, -12, -18, -24, -30, -36, -42, -48, -52, -58])
@@ -66,6 +78,77 @@ class AudioContentViewModel: ObservableObject {
                 outerInnerFrequencyPercentages[i][start + 1] = perToUpper
             }
         }
+        timerRemaining = timerMinutes * 60
+        audio.delegate = self
+        setupRemoteCommands()
+    }
+    
+    // MARK: Playback state, lock screen and sleep timer
+    
+    func setPlaying(_ play: Bool) {
+        isPlaying = play
+        countdown?.cancel()
+        audio.setVolume(1)
+        PlayPause(play: play)
+        if play && timerRemaining > 0 {
+            startCountdown()
+        }
+        updateNowPlaying()
+    }
+    
+    func setSleepTimer(minutes: Int) {
+        timerMinutes = minutes
+        UserDefaults.standard.set(minutes, forKey: "sleepMinutes")
+        timerRemaining = minutes * 60
+        countdown?.cancel()
+        audio.setVolume(1)
+        if isPlaying && timerRemaining > 0 {
+            startCountdown()
+        }
+    }
+    
+    private func startCountdown() {
+        countdown = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                timerRemaining -= 1
+                // Fade out over the last 30 s so the sound doesn't cut off abruptly.
+                audio.setVolume(Float(min(timerRemaining, fadeSeconds)) / Float(fadeSeconds))
+                if timerRemaining <= 0 {
+                    setPlaying(false)
+                    timerRemaining = timerMinutes * 60  // ready for next time
+                    return
+                }
+            }
+        }
+    }
+    
+    private func setupRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.setPlaying(true) }
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated { self?.setPlaying(false) }
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.setPlaying(!self.isPlaying)
+            }
+            return .success
+        }
+    }
+    
+    private func updateNowPlaying() {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+            MPMediaItemPropertyTitle: Self.soundNames[audioFile] ?? "Soft Sleep",
+            MPMediaItemPropertyArtist: "Soft Sleep",
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        ]
     }
     private func settupFFTBinFrequencies(){
         fftBinFreq = Array(repeating: Float(0.0), count: halfbufferSize)
@@ -116,11 +199,34 @@ class AudioContentViewModel: ObservableObject {
         await updateFreqEQValues(freqEQ: freqEQOuter)
     }
     public func changeAudioFile(audioFile: String, currentlyPlaying: Bool){
+        audio.delegate = nil
         audio.stop()
         audio.end()
+        self.audioFile = audioFile
         audio = Audio.init(music: audioFile, frequencies: backFrequencies)!
+        audio.delegate = self
         if(currentlyPlaying){
             audio.play()
         }
+        updateNowPlaying()
     }
+}
+
+// Keeps isPlaying in sync when the system pauses or resumes us (calls, Siri).
+extension AudioContentViewModel: AudioDelegate {
+    func audio(didStart manager: Audio) {
+        guard !isPlaying else { return }
+        isPlaying = true
+        if timerRemaining > 0 {
+            startCountdown()
+        }
+        updateNowPlaying()
+    }
+    func audio(didPause manager: Audio) {
+        guard isPlaying else { return }
+        isPlaying = false
+        countdown?.cancel()
+        updateNowPlaying()
+    }
+    func audio(didStop manager: Audio) {}
 }
