@@ -7,11 +7,10 @@
 
 import SwiftUI
 import Charts
-import UIKit
 import Accelerate
 struct ContentView: View {
-    // StateObject so SwiftUI keeps one audio engine for the view's lifetime instead of rebuilding it on redraws.
-    @StateObject private var viewModel = AudioContentViewModel(audioFile: "whiteNoise")
+    let viewModel: AudioContentViewModel
+    init(viewModel: AudioContentViewModel) { self.viewModel = viewModel }
     @State private var transparency = 0.0
     @State private var waveData : [Float] = Array(repeating: 0, count: 100)
     @State private var fftData : [Float] = Array(repeating: 0, count: 30)
@@ -25,6 +24,7 @@ struct ContentView: View {
     @State private var pickedAudioFile : String = "whiteNoise"
     @State private var gainSliderValue : Float = Float(15)
     @State var backgroundRotation = 0.0
+    @State private var barChartWidth: CGFloat = 0
     @State var timePickerTime : Date = Date.now
     @State var BottomPickerTime : Date = Date.now
     @State var seconds = 15
@@ -100,7 +100,7 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                                 .scaleEffect(2.1)
                                 .opacity(0.02)
                                 .environment(\.locale, .init(identifier: "de"))
-                                .accentColor(.clear)
+                                .tint(.clear)
                                 .disabled(soundPlaying)
                                 .onTapGesture{
                                     let baseCalendar = Calendar.current
@@ -160,7 +160,7 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                                 x: .value("index", index),
                                 y: .value("value", yMag)
                             ).interpolationMethod(.catmullRom)
-                        }.foregroundColor(Color.squinary).frame(width: UIScreen.main.bounds.width, height: 200)
+                        }.foregroundStyle(Color.squinary).frame(maxWidth: .infinity, minHeight: 200, maxHeight: 200)
                             //.onReceive(waveTimer, perform: updateWaveData)
                             .chartYAxis(.hidden).chartXAxis(.hidden).chartXScale(domain: [0, 99]).task(id: soundPlaying) { await animateMeters() }
                         Button{
@@ -179,17 +179,11 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                                 Image(systemName: "play.fill").font(.system(size: 64)).scaleEffect(soundPlaying ? 0 : 1).opacity(soundPlaying ? 0 : 1).animation(.interpolatingSpring(stiffness: 170, damping: 15), value: !soundPlaying).tint(Color.splain)
                             }//.overlay(Circle().stroke(Color.splain, lineWidth: 1)).background(Color.sbackground)
                         }
-                    }.frame(maxHeight: UIScreen.main.bounds.size.height / 6)
+                    }.containerRelativeFrame(.vertical) { height, _ in height / 6 }
                     HStack{
                         Text("Gain")
-                        SwiftUISlider(
-                            thumbColor: UIColor.white,
-                            minTrackColor: UIColor.gray,
-                            maxTrackColor: UIColor.lightGray,
-                            maximumValue: 30,
-                            minimumValue: 0,
-                            value: $gainSliderValue
-                        )
+                        Slider(value: $gainSliderValue, in: 0...30) { Text("Gain") }
+                            .tint(.gray)
                     }.padding(EdgeInsets(top: -5, leading: 15, bottom: -5, trailing: 15))
                         .onChange(of: gainSliderValue) {
                             viewModel.gainChanged(gain: gainSliderValue)
@@ -203,14 +197,8 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                         VStack{
                             ForEach(viewModel.frequencies.indices, id: \.self) { i in
                                 HStack{
-                                    SwiftUISlider(
-                                        thumbColor: UIColor.white,
-                                        minTrackColor: UIColor.gray,
-                                        maxTrackColor: UIColor.lightGray,
-                                        maximumValue: 0,
-                                        minimumValue: -42,
-                                        value: $freqEQInner[i]
-                                    )
+                                    Slider(value: $freqEQInner[i], in: -42...0) { Text("\(viewModel.frequencies[i]) hertz") }
+                                        .tint(.gray)
                                     Text(toStringWithLength(num: viewModel.frequencies[i], length: 5))
                                 }.padding(.leading, 20)
                                     .padding(.trailing, 20)
@@ -227,10 +215,11 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
                         BarMark(
                             x: .value("index", index),
                             y: .value("value", yMag),
-                            width: .fixed(UIScreen.main.bounds.size.width / 40)
+                            width: .fixed(barChartWidth / 40)
                         )
-                    }.foregroundColor(Color.squinary).chartYAxis(.hidden).chartXAxis(.hidden).chartYScale(domain: [0, 8]).chartXScale(domain: [0, 29]).frame(maxHeight: .infinity).edgesIgnoringSafeArea(.bottom)
-                }.frame(maxHeight: .infinity).edgesIgnoringSafeArea(.bottom)
+                    }.foregroundStyle(Color.squinary).chartYAxis(.hidden).chartXAxis(.hidden).chartYScale(domain: [0, 8]).chartXScale(domain: [0, 29]).frame(maxHeight: .infinity)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barChartWidth = $0 }.ignoresSafeArea(edges: .bottom)
+                }.frame(maxHeight: .infinity).ignoresSafeArea(edges: .bottom)
             }
         }
     }
@@ -266,5 +255,5 @@ RoundedRectangle(cornerRadius: 10).stroke(Color.splain, lineWidth: 1).fill(.whit
     }
 }
 #Preview {
-    ContentView()
+    ContentView(viewModel: AudioContentViewModel(audioFile: "whiteNoise"))
 }

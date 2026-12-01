@@ -21,7 +21,7 @@ class FFT{
 
         return results
     }
-    static var boh = Float(0.00000000001)
+    static let boh = Float(0.00000000001)
     static func vfft(data: UnsafeMutablePointer<Float>, setup: OpaquePointer) -> [Float]{
         let bufferSize = 1024
         let barAmount = 30

@@ -9,12 +9,14 @@ import Foundation
 import AVFoundation
 import Accelerate
 import os
+@MainActor
 protocol AudioDelegate: AnyObject {
     func audio(didStart manager: Audio)
     func audio(didStop manager: Audio)
     func audio(didPause manager: Audio)
 }
-class Audio {
+@MainActor
+final class Audio {
     weak var delegate: AudioDelegate?
     
     // Variables
@@ -77,30 +79,30 @@ class Audio {
         if let audioFileBuffer = audioFileBuffer {
             player.scheduleBuffer(audioFileBuffer, at: nil, options: .loops, completionHandler: nil)
         }
-        let bufferSize = 1024
-        let waveDisplaySize = 100
-        
-        let fftSetup = vDSP_DFT_zop_CreateSetup(
-            nil,
-            UInt(bufferSize),
-            vDSP_DFT_Direction.FORWARD
-        )
-        
-        audioEngine.mainMixerNode.installTap(
-            onBus: 0,
-            bufferSize: UInt32(bufferSize),
-            format: nil){ [meters] buffer, _ in
-                //let samples = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count:arraySize))
-                // The tap's buffer size is only a request; skip short buffers so the FFT never reads past the end.
-                guard let samples = buffer.floatChannelData?[0], let fftSetup, buffer.frameLength >= UInt32(bufferSize) else { return }
-                let wave = Array(UnsafeBufferPointer(start: samples, count: waveDisplaySize))
-                let fft = FFT.vfft(data: samples, setup: fftSetup)
-                meters.withLock { $0 = (wave, fft) }
-            }
+        Audio.installMeterTap(on: audioEngine.mainMixerNode, meters: meters)
         interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
-            self?.handleInterruption(note)
+            // Read the plain values here; Notification itself isn't Sendable.
+            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
+            MainActor.assumeIsolated {
+                self?.handleInterruption(type: type, options: options)
+            }
         }
         engineStart()
+    }
+    // nonisolated so the tap closure isn't main-actor isolated: it runs on the audio render thread,
+    // and Swift 6 would trap if a main-actor closure ran there.
+    private nonisolated static func installMeterTap(on mixer: AVAudioMixerNode, meters: OSAllocatedUnfairLock<(wave: [Float], fft: [Float])>) {
+        let bufferSize = 1024
+        let waveDisplaySize = 100
+        nonisolated(unsafe) let fftSetup = vDSP_DFT_zop_CreateSetup(nil, UInt(bufferSize), vDSP_DFT_Direction.FORWARD)
+        mixer.installTap(onBus: 0, bufferSize: UInt32(bufferSize), format: nil) { buffer, _ in
+            // The tap's buffer size is only a request; skip short buffers so the FFT never reads past the end.
+            guard let samples = buffer.floatChannelData?[0], let fftSetup, buffer.frameLength >= UInt32(bufferSize) else { return }
+            let wave = Array(UnsafeBufferPointer(start: samples, count: waveDisplaySize))
+            let fft = FFT.vfft(data: samples, setup: fftSetup)
+            meters.withLock { $0 = (wave, fft) }
+        }
     }
     public func isEngineRunning() -> Bool {
         return audioEngine.isRunning
@@ -116,10 +118,10 @@ class Audio {
     }
     
     // A call or Siri stops the engine; resume afterwards if the system says to and we were playing.
-    private func handleInterruption(_ note: Notification) {
-        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+    private func handleInterruption(type: UInt?, options: UInt?) {
+        guard let raw = type,
               AVAudioSession.InterruptionType(rawValue: raw) == .ended,
-              let opts = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt,
+              let opts = options,
               AVAudioSession.InterruptionOptions(rawValue: opts).contains(.shouldResume),
               wantsToPlay else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
