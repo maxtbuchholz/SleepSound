@@ -68,7 +68,7 @@ class NoiseTypes{
         let initial = Float(values[values.count - 1])
         for i in 0..<(values.count){
             let octDiff = log(Float(initial / Float(values[i]))) / log(Float(2))
-            noiseDB[i] = octDiff * -6.02
+            noiseDB[i] = max(octDiff * -6.02, -42)  // 125 Hz would be -42.14, below the EQ slider's -42 dB floor
         }
         return noiseDB
     }

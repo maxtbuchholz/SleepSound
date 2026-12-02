@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		03727E79A2E93100455918B7 /* SharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A3B21887A0EC4D6553462E4 /* SharedState.swift */; };
+		1436A3A0F65385AE8F48154F /* PlaybackControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = F381CA65AAB18C68FD74D3D7 /* PlaybackControl.swift */; };
+		214295427210D28106AC5F1B /* SoftSleepWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6285219796AFA8AF0565E5DD /* SoftSleepWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		396ADC58F7FD05F8FE524296 /* SoftSleepWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B77F37A63E42BCAEC5B0C4ED /* SoftSleepWidgetsBundle.swift */; };
+		3D024F3223AAB242108A364F /* SoundCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936721647AEF43FA6E22AF23 /* SoundCatalog.swift */; };
+		5179417DBB1BFF6F69632D8E /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */; };
+		63D224452D1130B0600851B2 /* SleepTimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F0D6AD910570273B857A61 /* SleepTimerLiveActivity.swift */; };
 		67095C252BD099610008726A /* rainWindow.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67095C232BD099610008726A /* rainWindow.mp3 */; };
 		67095C262BD099610008726A /* whiteNoise.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67095C242BD099610008726A /* whiteNoise.mp3 */; };
 		671BEA2A2BCB123E0036C356 /* Sleep_SoundApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 671BEA292BCB123E0036C356 /* Sleep_SoundApp.swift */; };
@@ -23,6 +30,14 @@
 		678068A52BDCA2D000822ED4 /* trees.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 678068A42BDCA2D000822ED4 /* trees.mp3 */; };
 		67A6D4822BE1CF7A0039D90D /* rainGarage.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67A6D4812BE1CF790039D90D /* rainGarage.mp3 */; };
 		67D833E02BCDEA6F00FAC54F /* NoiseTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */; };
+		845D14B94538BE2F49D9D96F /* SleepTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */; };
+		885957E8664574AA6F514379 /* SleepTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */; };
+		ADF3652BD2A1BD616C64BC0C /* SharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A3B21887A0EC4D6553462E4 /* SharedState.swift */; };
+		C49774AA9E6872978F10C521 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D22B6F05EB8E8AD04CE61F37 /* Foundation.framework */; };
+		E6CDD603D7CC7997A5256A39 /* NowPlayingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 161EF0AFE06AA37C5D9027DE /* NowPlayingWidget.swift */; };
+		EE6EEE8C43CAB8C6D98729D0 /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */; };
+		F2DD5BE3EFADB91475C58C1C /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */; };
+		F3E3FFE2C8613305332FC329 /* AdjustSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70457481137A6DB201655EF0 /* AdjustSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,9 +55,33 @@
 			remoteGlobalIDString = 671BEA252BCB123E0036C356;
 			remoteInfo = "Sleep Sound";
 		};
+		776A63103C6593A359146EF7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 671BEA1E2BCB123E0036C356 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CE7643F05A72A22F412D3385;
+			remoteInfo = SoftSleepWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		FFB8F6CB95899BFB1DFCB486 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				214295427210D28106AC5F1B /* SoftSleepWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		161EF0AFE06AA37C5D9027DE /* NowPlayingWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingWidget.swift; sourceTree = "<group>"; };
+		17960510EC07384AA71B3D2D /* Sound Sleep.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "Sound Sleep.entitlements"; sourceTree = "<group>"; };
+		6285219796AFA8AF0565E5DD /* SoftSleepWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SoftSleepWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		67095C232BD099610008726A /* rainWindow.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = rainWindow.mp3; sourceTree = "<group>"; };
 		67095C242BD099610008726A /* whiteNoise.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = whiteNoise.mp3; sourceTree = "<group>"; };
 		671BEA262BCB123E0036C356 /* Soft Sleep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Soft Sleep.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -63,6 +102,18 @@
 		678068A42BDCA2D000822ED4 /* trees.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = trees.mp3; sourceTree = "<group>"; };
 		67A6D4812BE1CF790039D90D /* rainGarage.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = rainGarage.mp3; sourceTree = "<group>"; };
 		67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseTypes.swift; sourceTree = "<group>"; };
+		70457481137A6DB201655EF0 /* AdjustSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdjustSheet.swift; sourceTree = "<group>"; };
+		75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SleepTimerAttributes.swift; sourceTree = "<group>"; };
+		917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
+		936721647AEF43FA6E22AF23 /* SoundCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoundCatalog.swift; sourceTree = "<group>"; };
+		9A3B21887A0EC4D6553462E4 /* SharedState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedState.swift; sourceTree = "<group>"; };
+		9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Backdrop.swift; sourceTree = "<group>"; };
+		A2F0D6AD910570273B857A61 /* SleepTimerLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SleepTimerLiveActivity.swift; sourceTree = "<group>"; };
+		B77F37A63E42BCAEC5B0C4ED /* SoftSleepWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoftSleepWidgetsBundle.swift; sourceTree = "<group>"; };
+		C31A2A0281C0A4DB0CED3C0E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D22B6F05EB8E8AD04CE61F37 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		D2D21447D652EFE9F7EA0616 /* SoftSleepWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SoftSleepWidgets.entitlements; sourceTree = "<group>"; };
+		F381CA65AAB18C68FD74D3D7 /* PlaybackControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackControl.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -87,9 +138,50 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8D25E479539DB782E464C507 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C49774AA9E6872978F10C521 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		19149A68AB8CEF40DA68DBFB /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				B0E2DED1EB6775500661CFD3 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		1D7F08205F8B930C463523E4 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				9A3B21887A0EC4D6553462E4 /* SharedState.swift */,
+				75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */,
+				917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		2A78DEAA1A8ACFABB1A8C240 /* SoftSleepWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				B77F37A63E42BCAEC5B0C4ED /* SoftSleepWidgetsBundle.swift */,
+				A2F0D6AD910570273B857A61 /* SleepTimerLiveActivity.swift */,
+				161EF0AFE06AA37C5D9027DE /* NowPlayingWidget.swift */,
+				F381CA65AAB18C68FD74D3D7 /* PlaybackControl.swift */,
+				C31A2A0281C0A4DB0CED3C0E /* Info.plist */,
+				D2D21447D652EFE9F7EA0616 /* SoftSleepWidgets.entitlements */,
+			);
+			name = SoftSleepWidgets;
+			path = SoftSleepWidgets;
+			sourceTree = "<group>";
+		};
 		671BEA1D2BCB123E0036C356 = {
 			isa = PBXGroup;
 			children = (
@@ -97,6 +189,9 @@
 				671BEA392BCB123F0036C356 /* Sleep SoundTests */,
 				671BEA432BCB123F0036C356 /* Sleep SoundUITests */,
 				671BEA272BCB123E0036C356 /* Products */,
+				19149A68AB8CEF40DA68DBFB /* Frameworks */,
+				2A78DEAA1A8ACFABB1A8C240 /* SoftSleepWidgets */,
+				1D7F08205F8B930C463523E4 /* Shared */,
 			);
 			sourceTree = "<group>";
 		};
@@ -106,6 +201,7 @@
 				671BEA262BCB123E0036C356 /* Soft Sleep.app */,
 				671BEA362BCB123F0036C356 /* Sound SleepTests.xctest */,
 				671BEA402BCB123F0036C356 /* Sound SleepUITests.xctest */,
+				6285219796AFA8AF0565E5DD /* SoftSleepWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -121,6 +217,7 @@
 				671BEA292BCB123E0036C356 /* Sleep_SoundApp.swift */,
 				671BEA2D2BCB123F0036C356 /* Assets.xcassets */,
 				671BEA2F2BCB123F0036C356 /* Preview Content */,
+				17960510EC07384AA71B3D2D /* Sound Sleep.entitlements */,
 			);
 			path = "Sound Sleep";
 			sourceTree = "<group>";
@@ -162,6 +259,8 @@
 			isa = PBXGroup;
 			children = (
 				671BEA2B2BCB123E0036C356 /* ContentView.swift */,
+				9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */,
+				70457481137A6DB201655EF0 /* AdjustSheet.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -184,8 +283,17 @@
 				671BEA5F2BCB893B0036C356 /* FFT.swift */,
 				67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */,
 				6751F1452BCF22D500AFAEFF /* Color.swift */,
+				936721647AEF43FA6E22AF23 /* SoundCatalog.swift */,
 			);
 			path = Class;
+			sourceTree = "<group>";
+		};
+		B0E2DED1EB6775500661CFD3 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				D22B6F05EB8E8AD04CE61F37 /* Foundation.framework */,
+			);
+			name = iOS;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -198,10 +306,12 @@
 				671BEA222BCB123E0036C356 /* Sources */,
 				671BEA232BCB123E0036C356 /* Frameworks */,
 				671BEA242BCB123E0036C356 /* Resources */,
+				FFB8F6CB95899BFB1DFCB486 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				0D144654C784FB5E333299DD /* PBXTargetDependency */,
 			);
 			name = "Sound Sleep";
 			productName = "Sleep Sound";
@@ -244,6 +354,23 @@
 			productReference = 671BEA402BCB123F0036C356 /* Sound SleepUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		CE7643F05A72A22F412D3385 /* SoftSleepWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA06E6E58DF627E4BEE14F4C /* Build configuration list for PBXNativeTarget "SoftSleepWidgets" */;
+			buildPhases = (
+				9BA3618AEEB79D224199AC66 /* Sources */,
+				8D25E479539DB782E464C507 /* Frameworks */,
+				6D9F55B47686ED52EC32C53F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SoftSleepWidgets;
+			productName = SoftSleepWidgets;
+			productReference = 6285219796AFA8AF0565E5DD /* SoftSleepWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -283,6 +410,7 @@
 				671BEA252BCB123E0036C356 /* Sound Sleep */,
 				671BEA352BCB123F0036C356 /* Sound SleepTests */,
 				671BEA3F2BCB123F0036C356 /* Sound SleepUITests */,
+				CE7643F05A72A22F412D3385 /* SoftSleepWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -315,6 +443,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6D9F55B47686ED52EC32C53F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -329,6 +464,12 @@
 				671BEA2A2BCB123E0036C356 /* Sleep_SoundApp.swift in Sources */,
 				671BEA602BCB893B0036C356 /* FFT.swift in Sources */,
 				671BEA552BCB13370036C356 /* AudioContentViewModel.swift in Sources */,
+				3D024F3223AAB242108A364F /* SoundCatalog.swift in Sources */,
+				F2DD5BE3EFADB91475C58C1C /* Backdrop.swift in Sources */,
+				F3E3FFE2C8613305332FC329 /* AdjustSheet.swift in Sources */,
+				03727E79A2E93100455918B7 /* SharedState.swift in Sources */,
+				885957E8664574AA6F514379 /* SleepTimerAttributes.swift in Sources */,
+				EE6EEE8C43CAB8C6D98729D0 /* PlaybackIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -349,9 +490,29 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9BA3618AEEB79D224199AC66 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				396ADC58F7FD05F8FE524296 /* SoftSleepWidgetsBundle.swift in Sources */,
+				63D224452D1130B0600851B2 /* SleepTimerLiveActivity.swift in Sources */,
+				E6CDD603D7CC7997A5256A39 /* NowPlayingWidget.swift in Sources */,
+				1436A3A0F65385AE8F48154F /* PlaybackControl.swift in Sources */,
+				ADF3652BD2A1BD616C64BC0C /* SharedState.swift in Sources */,
+				845D14B94538BE2F49D9D96F /* SleepTimerAttributes.swift in Sources */,
+				5179417DBB1BFF6F69632D8E /* PlaybackIntents.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		0D144654C784FB5E333299DD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SoftSleepWidgets;
+			target = CE7643F05A72A22F412D3385 /* SoftSleepWidgets */;
+			targetProxy = 776A63103C6593A359146EF7 /* PBXContainerItemProxy */;
+		};
 		671BEA382BCB123F0036C356 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 671BEA252BCB123E0036C356 /* Sound Sleep */;
@@ -365,6 +526,35 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		38015BF69FAB6E25F9F7876C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SoftSleepWidgets/SoftSleepWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3BVV3752R4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SoftSleepWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Soft Sleep";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.MaxBuchholz.SoftSleep.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		671BEA482BCB123F0036C356 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -489,6 +679,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Sound Sleep/Sound Sleep.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -506,7 +697,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.MaxBuchholz.SoftSleep;
 				PRODUCT_NAME = "Soft Sleep";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -521,6 +712,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Sound Sleep/Sound Sleep.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -538,7 +730,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.MaxBuchholz.SoftSleep;
 				PRODUCT_NAME = "Soft Sleep";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -558,13 +750,13 @@
 				DEVELOPMENT_TEAM = 3BVV3752R4;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sound Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sound Sleep";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soft Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Soft Sleep";
 			};
 			name = Debug;
 		};
@@ -578,13 +770,13 @@
 				DEVELOPMENT_TEAM = 3BVV3752R4;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sound Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sound Sleep";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soft Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Soft Sleep";
 			};
 			name = Release;
 		};
@@ -596,13 +788,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3BVV3752R4;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = "Sleep Sound";
+				TEST_TARGET_NAME = "Sound Sleep";
 			};
 			name = Debug;
 		};
@@ -614,15 +806,43 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3BVV3752R4;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "MaxBuchholz.Sleep-SoundUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = "Sleep Sound";
+				TEST_TARGET_NAME = "Sound Sleep";
 			};
 			name = Release;
+		};
+		F6F8DEEB1B5503D0F6F93B13 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SoftSleepWidgets/SoftSleepWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 3BVV3752R4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SoftSleepWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Soft Sleep";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.MaxBuchholz.SoftSleep.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -659,6 +879,15 @@
 			buildConfigurations = (
 				671BEA512BCB123F0036C356 /* Debug */,
 				671BEA522BCB123F0036C356 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA06E6E58DF627E4BEE14F4C /* Build configuration list for PBXNativeTarget "SoftSleepWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				38015BF69FAB6E25F9F7876C /* Release */,
+				F6F8DEEB1B5503D0F6F93B13 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
