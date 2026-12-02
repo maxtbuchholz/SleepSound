@@ -21,6 +21,9 @@ struct Sleep_SoundApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(viewModel: viewModel)
+                // Everything is on one screen, so cap text growth where the layout still fits.
+                // Applied here (not inside ContentView) so its @ScaledMetric sizes are capped too.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
     }
 }

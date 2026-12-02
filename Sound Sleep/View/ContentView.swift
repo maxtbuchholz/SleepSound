@@ -68,6 +68,7 @@ struct ContentView: View {
                 adjustButton
             }
             .padding(.horizontal, 20).padding(.vertical, 12)
+            .frame(maxWidth: 620)  // keep the cards phone-sized on big iPads
             .opacity(nightMode ? 0.7 : 1)  // lower contrast at night
         }
         .preferredColorScheme(nightMode ? .dark : nil)
@@ -76,6 +77,7 @@ struct ContentView: View {
             AdjustSheet(noiseType: $pickedNoiseType, gain: $gainSliderValue, eq: $freqEQInner, frequencies: viewModel.frequencies)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // sheets don't inherit the app's cap
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: soundPlaying)
         .sensoryFeedback(.selection, trigger: pickedAudioFile)
@@ -108,8 +110,6 @@ struct ContentView: View {
             viewModel.gainChanged(gain: gainSliderValue)
             await viewModel.SpreadEQFromValues(innerFreqEQ: freqEQInner)
         }
-        // Everything is on one screen, so cap text growth where the layout still fits.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var soundCards: some View {
