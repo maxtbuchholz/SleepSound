@@ -711,8 +711,8 @@
 			name = Release;
 		};
 		671BEA4E2BCB123F0036C356 /* Debug */ = {
-			isa = XCBuildConfiguration;
 				CODE_SIGN_ENTITLEMENTS = "Sound Sleep/Sound Sleep.entitlements";
+			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
@@ -727,7 +727,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sound Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sound Sleep";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soft Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Soft Sleep";
 			};
 			name = Debug;
 		};
@@ -747,7 +747,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sound Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sound Sleep";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soft Sleep.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Soft Sleep";
 			};
 			name = Release;
 		};
@@ -765,7 +765,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = "Sleep Sound";
+				TEST_TARGET_NAME = "Sound Sleep";
 			};
 			name = Debug;
 		};
@@ -783,7 +783,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = "Sleep Sound";
+				TEST_TARGET_NAME = "Sound Sleep";
 			};
 			name = Release;
 		};
@@ -826,10 +826,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-/* End XCConfigurationList section */
-	};
-	rootObject = 671BEA1E2BCB123E0036C356 /* Project object */;
-}
 		CA06E6E58DF627E4BEE14F4C /* Build configuration list for PBXNativeTarget "SoftSleepWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -839,3 +835,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 671BEA1E2BCB123E0036C356 /* Project object */;
+}

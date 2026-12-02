@@ -32,7 +32,6 @@ final class AudioContentViewModel {
     private(set) var timerMinutes = UserDefaults.standard.integer(forKey: "sleepMinutes")
     private(set) var timerRemaining = 0
     private var countdown: Task<Void, Never>?
-    private let fadeSeconds = 30
     init(audioFile: String) {
         self.audioFile = audioFile
         audio = Audio(music: audioFile, frequencies: backFrequencies)!
@@ -157,16 +156,20 @@ final class AudioContentViewModel {
         Activity<SleepTimerAttributes>.activities.first { $0.id == id }
     }
     
+    // Fade out at the end so the sound doesn't cut off abruptly: the last 30 s,
+    // or the last quarter of a short timer (15 s for 1 minute).
+    nonisolated static func fadeVolume(remaining: Int, totalMinutes: Int) -> Float {
+        let fade = max(1, min(30, totalMinutes * 60 / 4))
+        return Float(min(max(remaining, 0), fade)) / Float(fade)
+    }
+    
     private func startCountdown() {
         countdown = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
                 timerRemaining -= 1
-                // Fade out at the end so the sound doesn't cut off abruptly: the last 30 s,
-                // or the last quarter of a short timer (15 s for 1 minute).
-                let fade = max(1, min(fadeSeconds, timerMinutes * 60 / 4))
-                audio.setVolume(Float(min(timerRemaining, fade)) / Float(fade))
+                audio.setVolume(Self.fadeVolume(remaining: timerRemaining, totalMinutes: timerMinutes))
                 if timerRemaining <= 0 {
                     setPlaying(false)
                     timerRemaining = timerMinutes * 60  // ready for next time
