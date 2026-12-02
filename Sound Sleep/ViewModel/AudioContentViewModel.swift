@@ -163,8 +163,10 @@ final class AudioContentViewModel {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
                 timerRemaining -= 1
-                // Fade out over the last 30 s so the sound doesn't cut off abruptly.
-                audio.setVolume(Float(min(timerRemaining, fadeSeconds)) / Float(fadeSeconds))
+                // Fade out at the end so the sound doesn't cut off abruptly: the last 30 s,
+                // or the last quarter of a short timer (15 s for 1 minute).
+                let fade = max(1, min(fadeSeconds, timerMinutes * 60 / 4))
+                audio.setVolume(Float(min(timerRemaining, fade)) / Float(fade))
                 if timerRemaining <= 0 {
                     setPlaying(false)
                     timerRemaining = timerMinutes * 60  // ready for next time

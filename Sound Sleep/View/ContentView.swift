@@ -179,8 +179,8 @@ struct ContentView: View {
         Menu {
             Picker("Sleep timer", selection: Binding(get: { viewModel.timerMinutes }, set: { viewModel.setSleepTimer(minutes: $0) })) {
                 Text("Off").tag(0)
-                ForEach([15, 30, 45, 60, 90, 120], id: \.self) { minutes in
-                    Text("\(minutes) minutes").tag(minutes)
+                ForEach([1, 5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 300], id: \.self) { minutes in
+                    Text(presetName(minutes)).tag(minutes)
                 }
             }
         } label: {
@@ -220,6 +220,15 @@ struct ContentView: View {
         withAnimation(.linear(duration: 0.18)) {
             waveData = Array(repeating: 0, count: waveData.count)
             fftData = Array(repeating: 0, count: fftData.count)
+        }
+    }
+
+    private func presetName(_ minutes: Int) -> String {
+        switch minutes {
+        case 1: "1 minute"
+        case 60: "1 hour"
+        case let m where m > 60 && m % 60 == 0: "\(m / 60) hours"
+        default: "\(minutes) minutes"
         }
     }
 
