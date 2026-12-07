@@ -41,6 +41,7 @@ static float hash21(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) *
         float leaves = sin(p.x * 3.1 + sin(p.y * 2.3 + time * 0.4)) * sin(p.y * 2.7 + sin(p.x * 1.7 - time * 0.3));
         a = smoothstep(0.55, 0.95, leaves) * (0.08 + 0.22 * level) * (1.0 - uv.y * 0.6);
     }
+    a *= 1.0 - 0.5 * night;  // quieter light as the night deepens
     half3 tint = mix(half3(1.0), half3(1.0, 0.72, 0.45), half(night));
     return half4(tint * half(a), half(a));
 }

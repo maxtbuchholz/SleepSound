@@ -25,11 +25,14 @@ struct SoundMixer<Center: View>: View {
             let mid = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let near = orbDiameter / 2 + bubble / 2 + 6
             let far = max(near + 30, side / 2 - bubble / 2 - 14)
+            // Spokes stretch vertically on tall screens so the bubbles use the whole height.
+            let stretch = min(1.7, max(1, geo.size.height / max(geo.size.width, 1)))
             ZStack {
                 center().position(mid)
                 ForEach(Array(SoundCatalog.sounds.enumerated()), id: \.element.id) { i, sound in
                     let angle = angles[i] * .pi / 180
-                    let dir = CGVector(dx: cos(angle), dy: sin(angle))
+                    let dir = CGVector(dx: cos(angle), dy: sin(angle) * stretch)
+                    let dirLength = (dir.dx * dir.dx + dir.dy * dir.dy).squareRoot()
                     let level = dragging[sound.id] ?? viewModel.levels[sound.id] ?? 0
                     let distance = far - CGFloat(level) * (far - near)
                     bubbleView(sound, level: level)
@@ -39,7 +42,7 @@ struct SoundMixer<Center: View>: View {
                                 .onChanged { value in
                                     // Only the movement along the bubble's own spoke counts.
                                     let start = far - CGFloat(viewModel.levels[sound.id] ?? 0) * (far - near)
-                                    let along = value.translation.width * dir.dx + value.translation.height * dir.dy
+                                    let along = (value.translation.width * dir.dx + value.translation.height * dir.dy) / (dirLength * dirLength)
                                     let new = Float((far - (start + along)) / (far - near))
                                     dragging[sound.id] = min(max(new, 0), 1)
                                     viewModel.setLevel(dragging[sound.id]!, for: sound.id, publish: false)

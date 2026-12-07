@@ -92,6 +92,7 @@ struct ContentView: View {
         .background(.black)
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in lastTouch = .now })
         .preferredColorScheme(nightMode || dimmed ? .dark : nil)
+        .statusBarHidden(dimmed)
         .animation(.easeInOut(duration: 2), value: nightMode)
         .animation(.easeInOut(duration: 1.5), value: dimmed)
         .sheet(isPresented: $showAdjust) {
