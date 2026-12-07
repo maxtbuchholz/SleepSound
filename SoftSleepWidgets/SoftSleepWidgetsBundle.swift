@@ -13,6 +13,7 @@ struct SoftSleepWidgetsBundle: WidgetBundle {
     var body: some Widget {
         SleepTimerLiveActivity()
         NowPlayingWidget()
+        NightClockWidget()
         PlaybackControl()
     }
 }

@@ -32,25 +32,60 @@ struct SleepTimerLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(context.state.soundName, systemImage: context.state.symbol)
-                        .font(.headline)
+                    Label {
+                        Text(context.state.soundName)
+                    } icon: {
+                        Waveform(isPlaying: context.state.isPlaying)
+                    }
+                    .font(.headline)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    TimerText(state: context.state)
-                        .font(.system(.title3, design: .rounded, weight: .semibold))
+                    HStack(spacing: 8) {
+                        TimerText(state: context.state)
+                            .font(.system(.title3, design: .rounded, weight: Typography.lateWeight()))
+                        CountdownRing(state: context.state).frame(width: 24, height: 24)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     PlayPauseButton(isPlaying: context.state.isPlaying)
                 }
             } compactLeading: {
-                Image(systemName: context.state.symbol)
+                Waveform(isPlaying: context.state.isPlaying)
             } compactTrailing: {
-                TimerText(state: context.state)
-                    .frame(maxWidth: 52)
+                CountdownRing(state: context.state)
             } minimal: {
-                Image(systemName: "moon.zzz.fill")
+                CountdownRing(state: context.state)
             }
         }
+    }
+}
+
+// A tiny animated waveform while the sound plays.
+private struct Waveform: View {
+    let isPlaying: Bool
+
+    var body: some View {
+        Image(systemName: "waveform")
+            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: isPlaying)
+            .foregroundStyle(Color(red: 0.85, green: 0.6, blue: 0.35))
+    }
+}
+
+// A ring that empties as the sleep timer runs down; the system animates it between updates.
+private struct CountdownRing: View {
+    let state: SleepTimerAttributes.ContentState
+
+    var body: some View {
+        Group {
+            if state.isPlaying, state.total > 0 {
+                ProgressView(timerInterval: state.endDate.addingTimeInterval(-Double(state.total))...state.endDate,
+                             countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+            } else {
+                ProgressView(value: state.total > 0 ? Double(state.remaining) / Double(state.total) : 0)
+            }
+        }
+        .progressViewStyle(.circular)
+        .tint(Color(red: 0.85, green: 0.6, blue: 0.35))
     }
 }
 

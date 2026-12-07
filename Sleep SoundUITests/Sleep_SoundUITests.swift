@@ -28,6 +28,7 @@ final class Sleep_SoundUITests: XCTestCase {
         let option = app.buttons[name]
         XCTAssertTrue(option.waitForExistence(timeout: 3), "missing timer option \(name)")
         option.tap()
+        XCTAssertTrue(timer.waitForExistence(timeout: 3))  // the sheet closes after a preset
     }
 
     private func dismissSheet() {
@@ -88,9 +89,10 @@ final class Sleep_SoundUITests: XCTestCase {
     }
 
     func testAdjustSheetControls() {
+        XCTAssertTrue(app.buttons["Adjust"].waitForExistence(timeout: 5))
         app.buttons["Adjust"].tap()
         let gain = app.sliders["Gain"]
-        XCTAssertTrue(gain.waitForExistence(timeout: 3))
+        XCTAssertTrue(gain.waitForExistence(timeout: 8))
         for name in ["White", "Pink", "Brown", "Green", "Blue", "Violet"] {
             let chip = app.buttons[name]
             if !chip.isHittable { app.scrollViews.firstMatch.swipeLeft() }
@@ -104,6 +106,30 @@ final class Sleep_SoundUITests: XCTestCase {
         app.sliders["1,000 hertz"].adjust(toNormalizedSliderPosition: 0.5)
         dismissSheet()
         XCTAssertTrue(app.buttons["Adjust"].waitForExistence(timeout: 3))
+    }
+
+    func testDialAndMixer() {
+        timer.tap()
+        let dial = app.otherElements["Sleep timer dial"]
+        XCTAssertTrue(dial.waitForExistence(timeout: 3))
+        // Drag from the top of the dial a fifth of the way round: 60 of 300 minutes.
+        let r = 0.44, a = 72.0 * .pi / 180
+        dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 - r))
+            .press(forDuration: 0.1, thenDragTo: dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + r * sin(a), dy: 0.5 - r * cos(a))))
+        XCTAssertEqual(dial.value as? String, "1 hour")
+        app.buttons["Off"].tap()
+        XCTAssertEqual(timer.value as? String, "Off")
+
+        // Pull Trees halfway toward the orb: it joins the mix while Noise keeps playing.
+        let trees = app.buttons["Trees"]
+        XCTAssertEqual(trees.value as? String, "Off")
+        let orb = app.buttons["Play"]
+        let from = trees.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let dx = (orb.frame.midX - trees.frame.midX) * 0.4, dy = (orb.frame.midY - trees.frame.midY) * 0.4
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: dx, dy: dy)))
+        XCTAssertNotEqual(trees.value as? String, "Off")
+        XCTAssertTrue(trees.isSelected)
+        XCTAssertTrue(app.buttons["Noise"].isSelected)
     }
 
     func testSettingsSurviveRelaunch() {

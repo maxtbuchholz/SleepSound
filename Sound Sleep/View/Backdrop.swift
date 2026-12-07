@@ -7,24 +7,40 @@
 
 import SwiftUI
 
-// Slowly drifting mesh gradient in the current sound's colors.
-// Dark mode darkens the palette; night mode starts from dark and dims and warms it further.
+// Slowly drifting mesh gradient in the current sound's colors, with the sound's shader layer on top.
+// Dark mode darkens the palette. While a sleep timer runs, `night` (0...1) moves it from dusk to deep night.
 struct Backdrop: View {
     let palette: [Color]
     let animating: Bool
-    let night: Bool
+    let night: Double
+    var shaderMode: Float = 0
+    var level: Float = 0
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // Paused when silent so the app stays idle.
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: !animating)) { context in
-            MeshGradient(width: 3, height: 3,
-                         points: points(context.date.timeIntervalSinceReferenceDate),
-                         colors: meshColors)
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !animating || reduceMotion)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            ZStack {
+                MeshGradient(width: 3, height: 3, points: points(t), colors: meshColors)
+                if animating {
+                    GeometryReader { geo in
+                        Rectangle().fill(.white).colorEffect(ShaderLibrary.soundscape(
+                            .float2(geo.size),
+                            .float(Float(t.truncatingRemainder(dividingBy: 3600))),
+                            .float(level), .float(shaderMode), .float(Float(night))))
+                    }
+                    .transition(.opacity)
+                }
+            }
         }
         .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .animation(.easeInOut(duration: 1.5), value: palette)
         .animation(.easeInOut(duration: 2), value: night)
+        .animation(.easeInOut(duration: 1), value: animating)
     }
 
     private var meshColors: [Color] {
@@ -35,8 +51,10 @@ struct Backdrop: View {
     }
 
     private func adjusted(_ color: Color) -> Color {
-        if night {
-            return color.mix(with: .black, by: 0.8).mix(with: Color(red: 0.45, green: 0.22, blue: 0.08), by: 0.3)
+        if night > 0 {
+            let dusk = color.mix(with: Color(red: 0.5, green: 0.22, blue: 0.32), by: 0.45).mix(with: .black, by: 0.45)
+            let deep = color.mix(with: .black, by: 0.9).mix(with: Color(red: 0.03, green: 0.04, blue: 0.1), by: 0.5)
+            return dusk.mix(with: deep, by: night)
         }
         return scheme == .dark ? color.mix(with: .black, by: 0.6) : color
     }
