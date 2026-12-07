@@ -13,6 +13,8 @@ import AppIntents
 enum PlaybackBridge {
     static var setPlaying: ((Bool) -> Void)?
     static var isPlaying: () -> Bool = { false }
+    static var playSound: ((String, Int?) -> Void)?
+    static var setSleepTimer: ((Int) -> Void)?
 }
 
 struct TogglePlaybackIntent: AudioPlaybackIntent {

@@ -16,5 +16,6 @@ struct SleepTimerAttributes: ActivityAttributes {
         var isPlaying: Bool
         var endDate: Date          // when the timer runs out if playback continues
         var remaining: Int         // seconds left, shown while paused
+        var total: Int = 0         // timer length in seconds, for the countdown ring
     }
 }

@@ -12,7 +12,9 @@
 		214295427210D28106AC5F1B /* SoftSleepWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6285219796AFA8AF0565E5DD /* SoftSleepWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		396ADC58F7FD05F8FE524296 /* SoftSleepWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B77F37A63E42BCAEC5B0C4ED /* SoftSleepWidgetsBundle.swift */; };
 		3D024F3223AAB242108A364F /* SoundCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936721647AEF43FA6E22AF23 /* SoundCatalog.swift */; };
+		4FE06A3BACE3A56A087DA0D3 /* SoundIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519A68872EAA58260EF41CE7 /* SoundIntents.swift */; };
 		5179417DBB1BFF6F69632D8E /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */; };
+		609377FCC29E2DDDB5607CED /* TimerDialSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7949EC3136CF647280D53C5 /* TimerDialSheet.swift */; };
 		63D224452D1130B0600851B2 /* SleepTimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F0D6AD910570273B857A61 /* SleepTimerLiveActivity.swift */; };
 		67095C252BD099610008726A /* rainWindow.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67095C232BD099610008726A /* rainWindow.mp3 */; };
 		67095C262BD099610008726A /* whiteNoise.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67095C242BD099610008726A /* whiteNoise.mp3 */; };
@@ -30,14 +32,21 @@
 		678068A52BDCA2D000822ED4 /* trees.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 678068A42BDCA2D000822ED4 /* trees.mp3 */; };
 		67A6D4822BE1CF7A0039D90D /* rainGarage.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 67A6D4812BE1CF790039D90D /* rainGarage.mp3 */; };
 		67D833E02BCDEA6F00FAC54F /* NoiseTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */; };
+		70BAFE50175D142A03710821 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAF31FAC1C55EFE8EF639BCE /* Typography.swift */; };
 		845D14B94538BE2F49D9D96F /* SleepTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */; };
+		85A79DEDBB39903C5E9EBBFC /* SoundMixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6336927DEBA7AFD9AFD5095F /* SoundMixer.swift */; };
 		885957E8664574AA6F514379 /* SleepTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */; };
 		ADF3652BD2A1BD616C64BC0C /* SharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A3B21887A0EC4D6553462E4 /* SharedState.swift */; };
+		B3250404C10996EB9AC41694 /* NightClockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51E6350A8B89A724FC675A9 /* NightClockWidget.swift */; };
+		B6130B2FB86032D040F27636 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAF31FAC1C55EFE8EF639BCE /* Typography.swift */; };
 		C49774AA9E6872978F10C521 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D22B6F05EB8E8AD04CE61F37 /* Foundation.framework */; };
+		D1B434A563B97432B6F781C5 /* Soundscape.metal in Sources */ = {isa = PBXBuildFile; fileRef = 92F03EF85C5C8884A84E8312 /* Soundscape.metal */; };
 		E6CDD603D7CC7997A5256A39 /* NowPlayingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 161EF0AFE06AA37C5D9027DE /* NowPlayingWidget.swift */; };
 		EE6EEE8C43CAB8C6D98729D0 /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */; };
 		F2DD5BE3EFADB91475C58C1C /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */; };
+		F2E2834126DA594BF53D5B9C /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD072AE26D1EB303A928746F /* Haptics.swift */; };
 		F3E3FFE2C8613305332FC329 /* AdjustSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70457481137A6DB201655EF0 /* AdjustSheet.swift */; };
+		F5237C16515368C1A908EF75 /* RedNightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2D432FE67163BB7F99344C /* RedNightView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -81,7 +90,10 @@
 /* Begin PBXFileReference section */
 		161EF0AFE06AA37C5D9027DE /* NowPlayingWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingWidget.swift; sourceTree = "<group>"; };
 		17960510EC07384AA71B3D2D /* Sound Sleep.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "Sound Sleep.entitlements"; sourceTree = "<group>"; };
+		4C2D432FE67163BB7F99344C /* RedNightView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedNightView.swift; sourceTree = "<group>"; };
+		519A68872EAA58260EF41CE7 /* SoundIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoundIntents.swift; sourceTree = "<group>"; };
 		6285219796AFA8AF0565E5DD /* SoftSleepWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SoftSleepWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6336927DEBA7AFD9AFD5095F /* SoundMixer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoundMixer.swift; sourceTree = "<group>"; };
 		67095C232BD099610008726A /* rainWindow.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = rainWindow.mp3; sourceTree = "<group>"; };
 		67095C242BD099610008726A /* whiteNoise.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = whiteNoise.mp3; sourceTree = "<group>"; };
 		671BEA262BCB123E0036C356 /* Soft Sleep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Soft Sleep.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -105,14 +117,19 @@
 		70457481137A6DB201655EF0 /* AdjustSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdjustSheet.swift; sourceTree = "<group>"; };
 		75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SleepTimerAttributes.swift; sourceTree = "<group>"; };
 		917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
+		92F03EF85C5C8884A84E8312 /* Soundscape.metal */ = {isa = PBXFileReference; includeInIndex = 1; path = Soundscape.metal; sourceTree = "<group>"; };
 		936721647AEF43FA6E22AF23 /* SoundCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoundCatalog.swift; sourceTree = "<group>"; };
 		9A3B21887A0EC4D6553462E4 /* SharedState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedState.swift; sourceTree = "<group>"; };
 		9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Backdrop.swift; sourceTree = "<group>"; };
 		A2F0D6AD910570273B857A61 /* SleepTimerLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SleepTimerLiveActivity.swift; sourceTree = "<group>"; };
+		A51E6350A8B89A724FC675A9 /* NightClockWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NightClockWidget.swift; sourceTree = "<group>"; };
+		AD072AE26D1EB303A928746F /* Haptics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		B77F37A63E42BCAEC5B0C4ED /* SoftSleepWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SoftSleepWidgetsBundle.swift; sourceTree = "<group>"; };
 		C31A2A0281C0A4DB0CED3C0E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D22B6F05EB8E8AD04CE61F37 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		D2D21447D652EFE9F7EA0616 /* SoftSleepWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SoftSleepWidgets.entitlements; sourceTree = "<group>"; };
+		D7949EC3136CF647280D53C5 /* TimerDialSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimerDialSheet.swift; sourceTree = "<group>"; };
+		EAF31FAC1C55EFE8EF639BCE /* Typography.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		F381CA65AAB18C68FD74D3D7 /* PlaybackControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackControl.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -163,6 +180,7 @@
 				9A3B21887A0EC4D6553462E4 /* SharedState.swift */,
 				75E6BFBFB9CCAB4E2DBC7D1E /* SleepTimerAttributes.swift */,
 				917EA8AC44CFCD697B6FC3A0 /* PlaybackIntents.swift */,
+				EAF31FAC1C55EFE8EF639BCE /* Typography.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -177,9 +195,19 @@
 				F381CA65AAB18C68FD74D3D7 /* PlaybackControl.swift */,
 				C31A2A0281C0A4DB0CED3C0E /* Info.plist */,
 				D2D21447D652EFE9F7EA0616 /* SoftSleepWidgets.entitlements */,
+				A51E6350A8B89A724FC675A9 /* NightClockWidget.swift */,
 			);
 			name = SoftSleepWidgets;
 			path = SoftSleepWidgets;
+			sourceTree = "<group>";
+		};
+		61EFFF1F23F824CBFD5EFAF0 /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				519A68872EAA58260EF41CE7 /* SoundIntents.swift */,
+			);
+			name = Intents;
+			path = Intents;
 			sourceTree = "<group>";
 		};
 		671BEA1D2BCB123E0036C356 = {
@@ -218,6 +246,7 @@
 				671BEA2D2BCB123F0036C356 /* Assets.xcassets */,
 				671BEA2F2BCB123F0036C356 /* Preview Content */,
 				17960510EC07384AA71B3D2D /* Sound Sleep.entitlements */,
+				61EFFF1F23F824CBFD5EFAF0 /* Intents */,
 			);
 			path = "Sound Sleep";
 			sourceTree = "<group>";
@@ -261,6 +290,10 @@
 				671BEA2B2BCB123E0036C356 /* ContentView.swift */,
 				9C99DCCAC3AD5C1C8B17A25E /* Backdrop.swift */,
 				70457481137A6DB201655EF0 /* AdjustSheet.swift */,
+				92F03EF85C5C8884A84E8312 /* Soundscape.metal */,
+				6336927DEBA7AFD9AFD5095F /* SoundMixer.swift */,
+				D7949EC3136CF647280D53C5 /* TimerDialSheet.swift */,
+				4C2D432FE67163BB7F99344C /* RedNightView.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -284,6 +317,7 @@
 				67D833DF2BCDEA6F00FAC54F /* NoiseTypes.swift */,
 				6751F1452BCF22D500AFAEFF /* Color.swift */,
 				936721647AEF43FA6E22AF23 /* SoundCatalog.swift */,
+				AD072AE26D1EB303A928746F /* Haptics.swift */,
 			);
 			path = Class;
 			sourceTree = "<group>";
@@ -470,6 +504,13 @@
 				03727E79A2E93100455918B7 /* SharedState.swift in Sources */,
 				885957E8664574AA6F514379 /* SleepTimerAttributes.swift in Sources */,
 				EE6EEE8C43CAB8C6D98729D0 /* PlaybackIntents.swift in Sources */,
+				D1B434A563B97432B6F781C5 /* Soundscape.metal in Sources */,
+				85A79DEDBB39903C5E9EBBFC /* SoundMixer.swift in Sources */,
+				609377FCC29E2DDDB5607CED /* TimerDialSheet.swift in Sources */,
+				F5237C16515368C1A908EF75 /* RedNightView.swift in Sources */,
+				F2E2834126DA594BF53D5B9C /* Haptics.swift in Sources */,
+				4FE06A3BACE3A56A087DA0D3 /* SoundIntents.swift in Sources */,
+				B6130B2FB86032D040F27636 /* Typography.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -501,6 +542,8 @@
 				ADF3652BD2A1BD616C64BC0C /* SharedState.swift in Sources */,
 				845D14B94538BE2F49D9D96F /* SleepTimerAttributes.swift in Sources */,
 				5179417DBB1BFF6F69632D8E /* PlaybackIntents.swift in Sources */,
+				70BAFE50175D142A03710821 /* Typography.swift in Sources */,
+				B3250404C10996EB9AC41694 /* NightClockWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

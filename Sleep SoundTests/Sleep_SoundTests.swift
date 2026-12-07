@@ -204,3 +204,66 @@ struct ViewModelTests {
         }
     }
 }
+
+@MainActor
+@Suite(.serialized)
+struct MixTests {
+    init() { UserDefaults.standard.removeObject(forKey: "mix") }
+
+    @Test func mixingKeepsTheLoudestAsTheMainSound() {
+        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        defer { UserDefaults.standard.removeObject(forKey: "mix") }
+        vm.setLevel(0.5, for: "rainWindow")
+        #expect(vm.audioFile == "whiteNoise")
+        #expect(vm.mixName == "Noise + Rain")
+        vm.setLevel(0.2, for: "whiteNoise")
+        #expect(vm.audioFile == "rainWindow")
+        #expect((UserDefaults.standard.dictionary(forKey: "mix") as? [String: Float])?["rainWindow"] == 0.5)
+    }
+
+    @Test func levelsAreClampedAndSoloResetsTheMix() {
+        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        defer { UserDefaults.standard.removeObject(forKey: "mix") }
+        vm.setLevel(3, for: "trees")
+        vm.setLevel(-1, for: "rainGarage")
+        #expect(vm.levels["trees"] == 1 && vm.levels["rainGarage"] == 0)
+        vm.changeAudioFile(audioFile: "rainGarage", currentlyPlaying: false)
+        #expect(vm.levels.filter { $0.value > 0 }.keys.sorted() == ["rainGarage"])
+        #expect(vm.mixName == "Rain 2")
+    }
+
+    @Test func savedMixIsRestored() {
+        UserDefaults.standard.set(["trees": Float(0.7), "rainWindow": Float(0.3)], forKey: "mix")
+        defer { UserDefaults.standard.removeObject(forKey: "mix") }
+        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        #expect(vm.audioFile == "trees")
+        #expect(vm.levels["rainWindow"] == 0.3)
+    }
+
+    @Test func playingAMixDeliversAudio() async throws {
+        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        defer { vm.setPlaying(false); UserDefaults.standard.removeObject(forKey: "mix") }
+        vm.setLevel(0.6, for: "trees")
+        vm.setPlaying(true)
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(vm.outFFTMag().contains { $0 > 0 })
+    }
+}
+
+struct BreathingAndTypeTests {
+    @Test func orbFollowsFourSevenEight() {
+        #expect(abs(ContentView.breath(0) - 0.93) < 0.001)       // start of inhale
+        #expect(abs(ContentView.breath(4) - 1.05) < 0.001)       // full after 4 s
+        #expect(abs(ContentView.breath(10.9) - 1.05) < 0.001)    // held for 7 s
+        #expect(ContentView.breath(15) < 1.05 && ContentView.breath(15) > 0.93)  // exhaling
+        #expect(abs(ContentView.breath(19) - 0.93) < 0.001)      // cycle repeats
+    }
+
+    @Test func numeralsGetLighterLater() {
+        func at(_ hour: Int) -> Date { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)! }
+        #expect(Typography.lateWeight(at(12)) == .semibold)
+        #expect(Typography.lateWeight(at(23)) == .light)
+        #expect(Typography.lateWeight(at(2)) == .thin)
+        #expect(Typography.timer(3725) == "1:02:05")
+    }
+}
