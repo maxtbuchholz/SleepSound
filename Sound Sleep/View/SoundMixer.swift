@@ -25,7 +25,7 @@ struct SoundMixer<Center: View>: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let mid = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-            let near = orbDiameter / 2 + bubble / 2 + 6
+            let near = orbDiameter / 2 + bubble / 2 + 26  // room for the name under the bubble
             let far = max(near + 30, side / 2 - bubble / 2 - 14)
             // Spokes stretch vertically on tall screens so the bubbles use the whole height.
             let stretch = min(1.7, max(1, geo.size.height / max(geo.size.width, 1)))
