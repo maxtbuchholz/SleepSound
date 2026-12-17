@@ -88,24 +88,68 @@ final class Sleep_SoundUITests: XCTestCase {
         XCTAssertEqual(timer.value as? String, paused, "kept counting while paused")
     }
 
-    func testAdjustSheetControls() {
-        XCTAssertTrue(app.buttons["Adjust"].waitForExistence(timeout: 5))
-        app.buttons["Adjust"].tap()
-        let gain = app.sliders["Gain"]
-        XCTAssertTrue(gain.waitForExistence(timeout: 8))
-        for name in ["White", "Pink", "Brown", "Green", "Blue", "Violet"] {
-            let chip = app.buttons[name]
-            if !chip.isHittable { app.scrollViews.firstMatch.swipeLeft() }
-            chip.tap()
-            XCTAssertTrue(chip.isSelected, "\(name) not selected")
+    private func openTone() {
+        XCTAssertTrue(app.buttons["Tone"].waitForExistence(timeout: 5))
+        app.buttons["Tone"].tap()
+        XCTAssertTrue(app.sliders["Volume"].waitForExistence(timeout: 8))
+    }
+
+    private func setNoise(_ position: CGFloat) {
+        app.sliders["Noise color"].coordinate(withNormalizedOffset: CGVector(dx: position, dy: 0.5)).tap()
+    }
+
+    private var noise: String { app.sliders["Noise color"].value as? String ?? "" }
+
+    func testToneSheetControls() {
+        openTone()
+        for (name, position) in [("White", 0.98), ("Pink", 0.5), ("Brown", 0.02)] {
+            setNoise(position)
+            XCTAssertEqual(noise, name)
         }
+        app.sliders["Volume"].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        XCTAssertNotEqual(app.sliders["Volume"].value as? String, "1")
+        XCTAssertTrue(app.sliders["Warm to bright"].exists)
+        XCTAssertTrue(app.sliders["Close to distant"].exists)
+
+        app.swipeUp()  // to the large detent
+        let fineTune = app.buttons["Fine-tune EQ"]
+        XCTAssertTrue(fineTune.waitForExistence(timeout: 3))
+        fineTune.tap()
         for hz in ["125", "250", "500", "1,000", "2,000", "4,000", "8,000", "16,000"] {
-            XCTAssertTrue(app.sliders["\(hz) hertz"].exists, "missing \(hz) Hz slider")
+            XCTAssertTrue(app.sliders["\(hz) hertz"].waitForExistence(timeout: 3), "missing \(hz) Hz slider")
         }
-        gain.adjust(toNormalizedSliderPosition: 0.2)
-        app.sliders["1,000 hertz"].adjust(toNormalizedSliderPosition: 0.5)
+        XCTAssertTrue(app.sliders["Boost"].exists)
+        app.swipeUp()
+        for name in ["Green", "Blue", "Violet"] {
+            app.buttons[name].tap()
+            XCTAssertTrue(app.buttons[name].isSelected, "\(name) not selected")
+            XCTAssertEqual(noise, name)
+        }
+    }
+
+    func testControlsFadeWhenIdleAndAnyTouchBringsThemBack() {
+        app.buttons["Play"].tap()
+        let wake = app.buttons["Show controls"]
+        XCTAssertTrue(wake.waitForExistence(timeout: 30))
+        // XCUITest still lists elements hidden from VoiceOver, so check that it can't be touched.
+        XCTAssertFalse(app.buttons["Tone"].isHittable)
+        // Touch the orb itself: it must wake the screen, not pause the sound.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)).tap()
+        XCTAssertTrue(wake.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause"].exists, "waking the screen paused the sound")
+        let touchable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.buttons["Tone"])
+        wait(for: [touchable], timeout: 5)   // the controls fade back in
+        openTone()
         dismissSheet()
-        XCTAssertTrue(app.buttons["Adjust"].waitForExistence(timeout: 3))
+    }
+
+    func testTimerEndsInTheDarkAndATouchBringsTheAppBack() {
+        chooseTimer("1 minute")
+        app.buttons["Play"].tap()
+        sleep(64)
+        app.buttons["Show controls"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5), "still playing after the timer ended")
+        XCTAssertEqual(timer.value as? String, "0:01:00 left")
     }
 
     func testDialAndMixer() {
@@ -135,9 +179,12 @@ final class Sleep_SoundUITests: XCTestCase {
     func testSettingsSurviveRelaunch() {
         app.buttons["Rain 2"].tap()
         chooseTimer("45 minutes")
-        app.buttons["Adjust"].tap()
-        XCTAssertTrue(app.buttons["Brown"].waitForExistence(timeout: 3))
-        app.buttons["Brown"].tap()
+        openTone()
+        setNoise(0.02)
+        XCTAssertEqual(noise, "Brown")
+        app.sliders["Volume"].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        let volume = app.sliders["Volume"].value as? String
+        XCTAssertNotEqual(volume, "1")
         dismissSheet()
 
         app.terminate()
@@ -147,8 +194,8 @@ final class Sleep_SoundUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Rain 2"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Rain 2"].isSelected)
         XCTAssertEqual(timer.value as? String, "0:45:00 left")
-        app.buttons["Adjust"].tap()
-        XCTAssertTrue(app.buttons["Brown"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Brown"].isSelected)
+        openTone()
+        XCTAssertEqual(noise, "Brown")
+        XCTAssertEqual(app.sliders["Volume"].value as? String, volume)
     }
 }

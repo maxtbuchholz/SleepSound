@@ -12,34 +12,29 @@ struct SoundOption: Identifiable, Hashable {
     let id: String          // bundled mp3 name, also the saved "audioFile" value
     let name: String
     let symbol: String
-    let palette: [Color]    // three light-mode colors for the animated background
+    let tint: Color         // leans the orb's glow slightly; the background never changes
 }
 
 struct NoiseColorOption: Identifiable, Hashable {
     let id: String          // NoiseTypes key, also the saved "noiseType" value
     let name: String
-    let color: Color
 }
 
 enum SoundCatalog {
     static let sounds: [SoundOption] = [
-        SoundOption(id: "whiteNoise", name: "Noise", symbol: "waveform",
-                    palette: [Color(red: 0.85, green: 0.80, blue: 0.94), Color(red: 0.92, green: 0.76, blue: 0.85), Color(red: 0.75, green: 0.88, blue: 0.95)]),
-        SoundOption(id: "rainWindow", name: "Rain", symbol: "cloud.rain.fill",
-                    palette: [Color(red: 0.73, green: 0.83, blue: 0.92), Color(red: 0.62, green: 0.72, blue: 0.84), Color(red: 0.81, green: 0.89, blue: 0.91)]),
-        SoundOption(id: "rainGarage", name: "Rain 2", symbol: "cloud.heavyrain.fill",
-                    palette: [Color(red: 0.66, green: 0.72, blue: 0.91), Color(red: 0.61, green: 0.79, blue: 0.81), Color(red: 0.78, green: 0.76, blue: 0.90)]),
-        SoundOption(id: "trees", name: "Trees", symbol: "tree.fill",
-                    palette: [Color(red: 0.75, green: 0.87, blue: 0.72), Color(red: 0.89, green: 0.87, blue: 0.69), Color(red: 0.62, green: 0.80, blue: 0.71)]),
+        SoundOption(id: "whiteNoise", name: "Noise", symbol: "waveform", tint: Color(hex: 0xEBB48C)),
+        SoundOption(id: "rainWindow", name: "Rain", symbol: "cloud.rain", tint: Color(hex: 0xD9925F)),
+        SoundOption(id: "rainGarage", name: "Rain 2", symbol: "cloud.heavyrain", tint: Color(hex: 0xC98458)),
+        SoundOption(id: "trees", name: "Trees", symbol: "tree", tint: Color(hex: 0xC9A04A)),
     ]
 
     static let noiseColors: [NoiseColorOption] = [
-        NoiseColorOption(id: "white", name: "White", color: .white),
-        NoiseColorOption(id: "pink", name: "Pink", color: .pink),
-        NoiseColorOption(id: "brown", name: "Brown", color: .brown),
-        NoiseColorOption(id: "green", name: "Green", color: .green),
-        NoiseColorOption(id: "blue", name: "Blue", color: .blue),
-        NoiseColorOption(id: "violet", name: "Violet", color: .purple),
+        NoiseColorOption(id: "white", name: "White"),
+        NoiseColorOption(id: "pink", name: "Pink"),
+        NoiseColorOption(id: "brown", name: "Brown"),
+        NoiseColorOption(id: "green", name: "Green"),
+        NoiseColorOption(id: "blue", name: "Blue"),
+        NoiseColorOption(id: "violet", name: "Violet"),
     ]
 
     static func sound(_ id: String) -> SoundOption {

@@ -19,4 +19,8 @@ extension Color {
     static let squaternary = Color("Quaternary")
     static let squinary = Color("Quinary")
     static let sdisabled_text = Color("DisabledText")
+
+    init(hex: UInt32) {
+        self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
 }

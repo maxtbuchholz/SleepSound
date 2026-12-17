@@ -7,12 +7,14 @@
 
 import SwiftUI
 
-// The sounds float as glass bubbles around the play orb. Pulling a bubble toward the center makes it
+// The sounds float around the orb, lit when they play. Pulling a bubble toward the center makes it
 // louder, pushing it out to the edge silences it. Tapping a bubble plays that sound on its own.
 struct SoundMixer<Center: View>: View {
     let viewModel: AudioContentViewModel
     let orbDiameter: CGFloat
+    var hidden = false   // the sleep screen keeps only the center
     @ViewBuilder let center: () -> Center
+    @Environment(\.theme) private var theme
     @ScaledMetric(relativeTo: .title2) private var bubble: CGFloat = 62
     @State private var dragging: [String: Float] = [:]   // live level while a finger is on a bubble
 
@@ -36,6 +38,7 @@ struct SoundMixer<Center: View>: View {
                     let level = dragging[sound.id] ?? viewModel.levels[sound.id] ?? 0
                     let distance = far - CGFloat(level) * (far - near)
                     bubbleView(sound, level: level)
+                        .opacity(hidden ? 0 : 1)
                         .position(x: mid.x + dir.dx * distance, y: mid.y + dir.dy * distance)
                         .gesture(
                             DragGesture(minimumDistance: 4)
@@ -64,18 +67,16 @@ struct SoundMixer<Center: View>: View {
         return VStack(spacing: 4) {
             ZStack {
                 Circle().trim(from: 0, to: CGFloat(level))
-                    .stroke(.primary.opacity(0.55), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .stroke(theme.accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .padding(-4)
                 Image(systemName: sound.symbol)
-                    .font(.title2)
-                    .opacity(on ? 1 : 0.45)
-                    .symbolEffect(.variableColor.iterative, options: .repeating, isActive: on && viewModel.isPlaying)
+                    .font(.title2.weight(.light))
             }
             .frame(width: bubble, height: bubble)
-            .glassEffect(.regular.interactive(), in: .circle)
-            Text(sound.name).font(.caption.weight(.semibold)).opacity(on ? 1 : 0.6)
+            .background(Circle().stroke(theme.muted.opacity(0.25), lineWidth: 1))
+            Text(sound.name).font(.subheadline.weight(.medium))
         }
+        .foregroundStyle(on ? theme.glow : theme.muted)
         .contentShape(.rect)
         .onTapGesture { solo(sound) }
         .accessibilityElement(children: .ignore)

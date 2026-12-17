@@ -22,4 +22,10 @@ enum Typography {
     static func timer(_ seconds: Int) -> String {
         String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
+
+    // Quiet readout without ticking seconds: "0:43" is 43 minutes, rounded up.
+    static func hoursMinutes(_ seconds: Int) -> String {
+        let minutes = (seconds + 59) / 60
+        return String(format: "%d:%02d", minutes / 60, minutes % 60)
+    }
 }

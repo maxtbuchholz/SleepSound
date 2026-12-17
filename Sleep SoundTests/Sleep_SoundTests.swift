@@ -7,7 +7,6 @@
 
 import Foundation
 import Testing
-import Accelerate
 @testable import Soft_Sleep
 
 struct NoiseCurveTests {
@@ -58,7 +57,6 @@ struct CatalogTests {
     @Test func everySoundIsBundled() {
         for sound in SoundCatalog.sounds {
             #expect(Bundle.main.url(forResource: sound.id, withExtension: "mp3") != nil, "\(sound.id).mp3 missing")
-            #expect(sound.palette.count == 3)
         }
     }
 
@@ -73,52 +71,104 @@ struct CatalogTests {
     }
 }
 
-struct FFTTests {
-    private func spectrum(_ samples: [Float]) -> [Float] {
-        let setup = vDSP_DFT_zop_CreateSetup(nil, 1024, .FORWARD)!
-        defer { vDSP_DFT_DestroySetup(setup) }
-        var data = samples
-        return data.withUnsafeMutableBufferPointer { FFT.vfft(data: $0.baseAddress!, setup: setup) }
+struct LoudnessTests {
+    @Test func loudnessMapsTheUsefulRange() {
+        #expect(AudioContentViewModel.loudness(rms: 0) == 0)
+        #expect(AudioContentViewModel.loudness(rms: 0.001) == 0)            // -60 dB
+        #expect(AudioContentViewModel.loudness(rms: 1) == 1)
+        #expect(abs(AudioContentViewModel.loudness(rms: 0.0237) - 0.5) < 0.01)  // -32.5 dB, the middle
     }
 
-    @Test func silenceGivesZeroBars() {
-        let bars = spectrum(Array(repeating: 0, count: 1024))
-        #expect(bars.count == 30)
-        #expect(bars.allSatisfy { $0 == 0 })
-    }
-
-    @Test func toneGivesFiniteNonNegativeBars() {
-        let tone = (0..<1024).map { Float(sin(2 * Double.pi * 5 * Double($0) / 1024)) * 0.5 }
-        let bars = spectrum(tone)
-        #expect(bars.count == 30)
-        #expect(bars.allSatisfy { $0.isFinite && $0 >= 0 })
-        #expect(bars.firstIndex(of: bars.max()!) == 5)  // energy lands in bin 5
+    @Test func orbSwellsSlowlyAndOnlyWithSound() {
+        #expect(Orb.swell(loudness: 0, at: 3.5) == 0)
+        #expect(abs(Orb.swell(loudness: 1, at: 3.5) - 1) < 0.001)           // top of the 7-second breath
+        #expect(abs(Orb.swell(loudness: 1, at: 7) - Orb.swell(loudness: 1, at: 0)) < 0.001)
+        #expect(Orb.swell(loudness: 0.5, at: 3.5) < Orb.swell(loudness: 1, at: 3.5))
+        for t in stride(from: 0.0, to: 14, by: 0.1) {
+            #expect((0...1).contains(Orb.swell(loudness: 5, at: t)))         // so the scale stays 1.0...1.06
+        }
     }
 }
 
-struct FadeTests {
-    @Test func longTimersFadeOverTheLast30Seconds() {
-        #expect(SoftSleepFade.volume(remaining: 600, minutes: 30) == 1)
-        #expect(SoftSleepFade.volume(remaining: 30, minutes: 30) == 1)
-        #expect(SoftSleepFade.volume(remaining: 15, minutes: 30) == 0.5)
-        #expect(SoftSleepFade.volume(remaining: 0, minutes: 30) == 0)
+struct WindDownTests {
+    private func wind(_ remaining: Int, _ minutes: Int) -> Double {
+        AudioContentViewModel.windDown(remaining: remaining, totalMinutes: minutes)
     }
 
-    @Test func oneMinuteFadesOverTheLast15Seconds() {
-        #expect(SoftSleepFade.volume(remaining: 45, minutes: 1) == 1)
-        #expect(SoftSleepFade.volume(remaining: 15, minutes: 1) == 1)
-        #expect(abs(SoftSleepFade.volume(remaining: 5, minutes: 1) - 1.0 / 3) < 0.001)
+    @Test func longTimersWindDownOverTheLastTenMinutes() {
+        #expect(wind(3600, 60) == 0)
+        #expect(wind(600, 60) == 0)
+        #expect(wind(300, 60) == 0.5)
+        #expect(wind(0, 60) == 1)
+        #expect(wind(600, 30) == 0 && wind(300, 30) == 0.5)
     }
 
-    @Test func fiveMinutesUseTheFull30Seconds() {
-        #expect(SoftSleepFade.volume(remaining: 15, minutes: 5) == 0.5)
+    @Test func shortTimersUseTheFinalThird() {
+        #expect(wind(300, 15) == 0)
+        #expect(wind(150, 15) == 0.5)
+        #expect(wind(20, 1) == 0 && wind(10, 1) == 0.5)
+    }
+
+    @Test func noTimerNeverWindsDown() {
+        #expect(wind(0, 0) == 0)
+    }
+
+    @Test func windDownIsTwelveDecibels() {
+        #expect(AudioContentViewModel.windDownVolume(0) == 1)
+        #expect(abs(20 * log10(AudioContentViewModel.windDownVolume(1)) + 12) < 0.01)
     }
 }
 
-// Thin alias so the tests read naturally.
-enum SoftSleepFade {
-    static func volume(remaining: Int, minutes: Int) -> Float {
-        AudioContentViewModel.fadeVolume(remaining: remaining, totalMinutes: minutes)
+struct ToneTests {
+    @Test(arguments: [("brown", 0.0), ("pink", 0.5), ("white", 1.0)])
+    func spectrumPassesThroughTheNamedColors(name: String, position: Double) {
+        let noise = NoiseTypes()
+        var tone = Tone()
+        tone.setSpectrum(position)
+        #expect(tone.noiseType == name)
+        #expect(zip(tone.eq, noise.Types[name]!(Tone.bands)).allSatisfy { abs($0 - $1) < 0.01 })
+        #expect(tone.gain == noise.Gains[name]!)
+    }
+
+    @Test func centeredPadLeavesTheCurveAlone() {
+        let tone = Tone()
+        #expect(tone.appliedEQ == tone.eq && tone.appliedGain == tone.gain)
+    }
+
+    @Test func padTiltsAndSoftens() {
+        var tone = Tone()
+        tone.choose("white")
+        tone.warmth = -1
+        #expect(tone.appliedEQ.first! == 6 && tone.appliedEQ.last! == -6)
+        tone.warmth = 1
+        #expect(tone.appliedEQ.first! == -6 && tone.appliedEQ.last! == 6)
+        tone.warmth = 0
+        tone.distance = 1
+        #expect(tone.appliedEQ.first! == 0 && tone.appliedEQ.last! == -14)
+        #expect(tone.appliedGain == -6)
+        #expect(tone.eq.allSatisfy { $0 == 0 }, "the pad must not overwrite the curve")
+    }
+
+    @Test func toneSurvivesSavingAndReadsOlderSettings() {
+        let name = "ToneTests", defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("brown", forKey: "noiseType")   // what 1.0.2 saved
+        defaults.set(Float(28), forKey: "gain")
+        var tone = Tone.load(from: defaults)
+        #expect(tone.spectrum == 0 && tone.gain == 28 && tone.onSpectrum)
+        tone.choose("violet")
+        tone.warmth = -0.5
+        tone.distance = 0.25
+        tone.save(to: defaults)
+        #expect(Tone.load(from: defaults) == tone)
+    }
+}
+
+struct ThemeTests {
+    @Test func duskOnlyByDay() {
+        func at(_ hour: Int) -> Theme { .current(at: Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)!) }
+        #expect(at(7) == .dusk && at(12) == .dusk && at(18) == .dusk)
+        #expect(at(19) == .night && at(2) == .night && at(6) == .night)
     }
 }
 
@@ -148,12 +198,14 @@ struct ViewModelTests {
         vm.setPlaying(true)
         #expect(vm.isPlaying)
         #expect(SharedState.read().isPlaying)
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(vm.outWave().count == 100)     // the meter tap is delivering audio
-        #expect(vm.outFFTMag().count == 30)
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(vm.loudness > 0)     // the meter tap is delivering audio
         vm.setPlaying(false)
         #expect(!vm.isPlaying)
         #expect(!SharedState.read().isPlaying)
+        #expect(vm.loudness > 0, "stopping should fade, not cut")
+        try await Task.sleep(for: .milliseconds(1800))
+        #expect(vm.loudness == 0)
     }
 
     @Test func sleepTimerIsSavedAndCountsDownOnlyWhilePlaying() async throws {
@@ -191,15 +243,15 @@ struct ViewModelTests {
             #expect(vm.isPlaying)
             #expect(SharedState.read().soundName == sound.name)
         }
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(vm.outWave().count == 100)
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(vm.loudness > 0)
     }
 
-    @Test func eqAcceptsEveryNoiseCurve() async {
+    @Test func eqAcceptsEveryNoiseCurve() {
         let vm = AudioContentViewModel(audioFile: "whiteNoise")
         let noise = NoiseTypes()
         for option in SoundCatalog.noiseColors {
-            await vm.SpreadEQFromValues(innerFreqEQ: noise.Types[option.id]!(vm.frequencies))
+            vm.SpreadEQFromValues(innerFreqEQ: noise.Types[option.id]!(vm.frequencies))
             vm.gainChanged(gain: noise.Gains[option.id]!)
         }
     }
@@ -245,25 +297,19 @@ struct MixTests {
         defer { vm.setPlaying(false); UserDefaults.standard.removeObject(forKey: "mix") }
         vm.setLevel(0.6, for: "trees")
         vm.setPlaying(true)
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(vm.outFFTMag().contains { $0 > 0 })
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(vm.loudness > 0)
     }
 }
 
-struct BreathingAndTypeTests {
-    @Test func orbFollowsFourSevenEight() {
-        #expect(abs(ContentView.breath(0) - 0.93) < 0.001)       // start of inhale
-        #expect(abs(ContentView.breath(4) - 1.05) < 0.001)       // full after 4 s
-        #expect(abs(ContentView.breath(10.9) - 1.05) < 0.001)    // held for 7 s
-        #expect(ContentView.breath(15) < 1.05 && ContentView.breath(15) > 0.93)  // exhaling
-        #expect(abs(ContentView.breath(19) - 0.93) < 0.001)      // cycle repeats
-    }
-
+struct TypeTests {
     @Test func numeralsGetLighterLater() {
         func at(_ hour: Int) -> Date { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)! }
         #expect(Typography.lateWeight(at(12)) == .semibold)
         #expect(Typography.lateWeight(at(23)) == .light)
         #expect(Typography.lateWeight(at(2)) == .thin)
         #expect(Typography.timer(3725) == "1:02:05")
+        #expect(Typography.hoursMinutes(2700) == "0:45" && Typography.hoursMinutes(2699) == "0:45")
+        #expect(Typography.hoursMinutes(1) == "0:01" && Typography.hoursMinutes(0) == "0:00")
     }
 }

@@ -11,6 +11,7 @@ import SwiftUI
 struct TimerDialSheet: View {
     let viewModel: AudioContentViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
     @State private var dragMinutes: Int?
     private let maxMinutes = 300
     static let presets = [1, 5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 300]
@@ -20,7 +21,7 @@ struct TimerDialSheet: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Text("Sleep timer").font(.headline)
+                Text("Sleep timer").font(.headline.weight(.medium))
                 dial.frame(width: 250, height: 250)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 8)], spacing: 8) {
                     preset("Off", minutes: 0)
@@ -33,14 +34,19 @@ struct TimerDialSheet: View {
     }
 
     private func preset(_ title: String, minutes: Int) -> some View {
-        Button {
+        let selected = viewModel.timerMinutes == minutes
+        return Button {
             viewModel.setSleepTimer(minutes: minutes)
             dismiss()
         } label: {
-            Text(title).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity).padding(.vertical, 8)
+            Text(title).font(.subheadline)
+                .foregroundStyle(selected ? theme.glow : theme.muted)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .overlay(Capsule().stroke(selected ? theme.accent : theme.muted.opacity(0.4), lineWidth: 1))
+                .contentShape(.capsule)
         }
-        .buttonStyle(.glass)
-        .accessibilityAddTraits(viewModel.timerMinutes == minutes ? .isSelected : [])
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var dial: some View {
@@ -51,25 +57,25 @@ struct TimerDialSheet: View {
             let angle = Angle.degrees(fraction * 360 - 90)
             ZStack {
                 ForEach(0..<60) { i in
-                    Capsule().fill(.secondary.opacity(i % 6 == 0 ? 0.7 : 0.3))
+                    Capsule().fill(theme.muted.opacity(i % 6 == 0 ? 0.7 : 0.3))
                         .frame(width: 2, height: i % 6 == 0 ? 10 : 5)
                         .offset(y: -radius + 18)
                         .rotationEffect(.degrees(Double(i) * 6))
                 }
-                Circle().stroke(.primary.opacity(0.1), lineWidth: 14).padding(16)
+                Circle().stroke(theme.accent.opacity(0.15), lineWidth: 4).padding(16)
                 Circle().trim(from: 0, to: fraction)
-                    .stroke(.tint, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(theme.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(16)
-                Circle().frame(width: 30, height: 30)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                Circle().fill(theme.glow).frame(width: 26, height: 26)
+                    .shadow(color: theme.accent, radius: 10)
                     .offset(x: cos(angle.radians) * radius, y: sin(angle.radians) * radius)
                 VStack(spacing: 2) {
                     Text(minutes == 0 ? "Off" : Self.short(minutes))
-                        .font(.system(size: 44, weight: Typography.lateWeight(), design: .rounded))
+                        .font(.system(size: 44, weight: .light, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())
-                    Text("drag to set").font(.caption).foregroundStyle(.secondary)
+                    Text("drag to set").font(.caption).foregroundStyle(theme.muted)
                 }
             }
             .animation(.spring(response: 0.25, dampingFraction: 0.6), value: minutes)

@@ -16,14 +16,8 @@ import WidgetKit
 final class AudioContentViewModel {
     public let backFrequencies: [Int] = [63, 94, 125, 187, 250, 375, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000, 20000]
     private var freqEQOuter: [Float] = Array(repeating: Float(0.0), count: 17)
-    public let frequencies: [Int] = [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+    public let frequencies: [Int] = Tone.bands
     var audio : Audio
-    private var logarithmicBinsFreq : [Float] = []
-    private var linearToLogarithmicBins : [[Int]] = [[]]
-    private var fftBinFreq : [Float] = []
-    private var sampleRate : Double = 44100.0
-    let bufferSize = 1024
-    var halfbufferSize = 256
     private var outerInnerFrequencyPercentages: [[Int : Float]] = []
     private var liveActivity: Activity<SleepTimerAttributes>?
     // How loud each sound is in the mix (0...1), saved between launches. audioFile is the loudest one,
@@ -31,11 +25,28 @@ final class AudioContentViewModel {
     private(set) var levels: [String: Float]
     private(set) var audioFile: String
     private(set) var isPlaying = false
-    // Follows the audio fade at the end of the sleep timer, so the visuals dissolve with the sound.
-    private(set) var fadeLevel: Float = 1
+    // Saved here rather than in the view so a cold start from Siri or Control Center gets them too.
+    var tone = Tone.load() {
+        didSet {
+            guard tone != oldValue else { return }
+            tone.save()
+            applyTone()
+        }
+    }
+    var volume = UserDefaults.standard.object(forKey: "volume") as? Float ?? 1 {
+        didSet {
+            UserDefaults.standard.set(volume, forKey: "volume")
+            applyVolume()
+        }
+    }
+    // 0...1 over the end of the sleep timer: the sound eases down and the screen darkens with it.
+    private(set) var windDown = 0.0
+    // The timer ran out: the screen stays black until it's touched.
+    var timerEnded = false
     // Sleep timer: the chosen length (saved) and the seconds left; 0 minutes means off.
     private(set) var timerMinutes = UserDefaults.standard.integer(forKey: "sleepMinutes")
     private(set) var timerRemaining = 0
+    private(set) var timerEnd: Date?   // set while counting down
     private var countdown: Task<Void, Never>?
     init(audioFile: String) {
         let saved = (UserDefaults.standard.dictionary(forKey: "mix") as? [String: Float])?
@@ -46,29 +57,6 @@ final class AudioContentViewModel {
         audio = Audio(frequencies: backFrequencies)
         for (id, level) in mix {
             audio.setLevel(level, for: id)
-        }
-        //audio.setEquailizerOptions(gains: [0, -3, -6, -9, -12, -15, -18, -21, -24, -27, -30])
-        //audio.setEquailizerOptions(gains: [0, -6, -12, -18, -24, -30, -36, -42, -48, -52, -58])
-        settupFFTBinFrequencies()
-        var testFreq = Float(110.0)
-        while testFreq < fftBinFreq[fftBinFreq.count - 1]{
-            logarithmicBinsFreq.append(testFreq)
-            testFreq *= pow(2, 3/12)
-        }
-        linearToLogarithmicBins = Array(repeating: [], count: logarithmicBinsFreq.count)
-        for i in 0..<(fftBinFreq.count) {
-            var closestBin = 0
-            var closestDst = Float(-1.0)
-            for j in 0..<(logarithmicBinsFreq.count){
-                let dst = abs(fftBinFreq[i] - logarithmicBinsFreq[j])
-                if(dst < closestDst) || (closestDst == -1){
-                    closestDst = dst
-                    closestBin = j
-                }
-            }
-            if closestDst != -1{
-                linearToLogarithmicBins[closestBin].append(i)
-            }
         }
         outerInnerFrequencyPercentages = Array(repeating: [:], count: backFrequencies.count)
         for i in 0..<(backFrequencies.count){
@@ -92,6 +80,8 @@ final class AudioContentViewModel {
             }
         }
         timerRemaining = timerMinutes * 60
+        applyTone()
+        applyVolume()
         audio.delegate = self
         setupRemoteCommands()
         PlaybackBridge.setPlaying = { [weak self] play in self?.setPlaying(play) }
@@ -114,13 +104,16 @@ final class AudioContentViewModel {
     
     // MARK: Playback state, lock screen and sleep timer
     
-    func setPlaying(_ play: Bool) {
+    func setPlaying(_ play: Bool, fadingOver seconds: Double = 1) {
         isPlaying = play
-        countdown?.cancel()
-        setFade(1)
-        PlayPause(play: play)
-        if play && timerRemaining > 0 {
-            startCountdown()
+        stopCountdown()
+        if play {
+            timerEnded = false
+            updateWindDown()
+            audio.play()
+            if timerRemaining > 0 { startCountdown() }
+        } else {
+            audio.pause(fadingOver: seconds)
         }
         updateNowPlaying()
     }
@@ -129,8 +122,8 @@ final class AudioContentViewModel {
         timerMinutes = minutes
         UserDefaults.standard.set(minutes, forKey: "sleepMinutes")
         timerRemaining = minutes * 60
-        countdown?.cancel()
-        setFade(1)
+        stopCountdown()
+        updateWindDown()
         if isPlaying && timerRemaining > 0 {
             startCountdown()
         }
@@ -145,10 +138,10 @@ final class AudioContentViewModel {
     }
     
     private func publishState() {
-        let sound = SoundOption(id: audioFile, name: mixName, symbol: SoundCatalog.sound(audioFile).symbol, palette: [])
+        let name = mixName, symbol = SoundCatalog.sound(audioFile).symbol
         let timerOn = timerMinutes > 0 && timerRemaining > 0
         let endDate = Date.now.addingTimeInterval(Double(timerRemaining))
-        SharedState.write(SharedSnapshot(soundName: sound.name, symbol: sound.symbol, isPlaying: isPlaying,
+        SharedState.write(SharedSnapshot(soundName: name, symbol: symbol, isPlaying: isPlaying,
                                          timerEnd: timerOn && isPlaying ? endDate : nil,
                                          timerTotal: timerMinutes * 60, timerRemaining: timerRemaining))
         WidgetCenter.shared.reloadAllTimelines()
@@ -159,7 +152,7 @@ final class AudioContentViewModel {
             endLiveActivity()
             return
         }
-        let state = SleepTimerAttributes.ContentState(soundName: sound.name, symbol: sound.symbol, isPlaying: isPlaying,
+        let state = SleepTimerAttributes.ContentState(soundName: name, symbol: symbol, isPlaying: isPlaying,
                                                       endDate: endDate, remaining: timerRemaining, total: timerMinutes * 60)
         if let liveActivity {
             // Activity isn't Sendable, so look it up by id inside the task rather than capturing it.
@@ -181,27 +174,51 @@ final class AudioContentViewModel {
         Activity<SleepTimerAttributes>.activities.first { $0.id == id }
     }
     
-    // Fade out at the end so the sound doesn't cut off abruptly: the last 30 s,
-    // or the last quarter of a short timer (15 s for 1 minute).
-    nonisolated static func fadeVolume(remaining: Int, totalMinutes: Int) -> Float {
-        let fade = max(1, min(30, totalMinutes * 60 / 4))
-        return Float(min(max(remaining, 0), fade)) / Float(fade)
+    // How far into the wind-down we are: the last 10 minutes, or the final third of a timer under 30 minutes.
+    nonisolated static func windDown(remaining: Int, totalMinutes: Int) -> Double {
+        guard totalMinutes > 0 else { return 0 }
+        let window = totalMinutes >= 30 ? 600 : totalMinutes * 60 / 3
+        return 1 - Double(min(max(remaining, 0), window)) / Double(window)
     }
     
-    private func setFade(_ level: Float) {
-        fadeLevel = level
-        audio.setVolume(level)
+    // Eases down 12 dB by the time the timer runs out.
+    nonisolated static func windDownVolume(_ windDown: Double) -> Float {
+        Float(pow(10, -12 * windDown / 20))
+    }
+    
+    private func updateWindDown() {
+        windDown = Self.windDown(remaining: timerRemaining, totalMinutes: timerMinutes)
+        audio.setWindDownVolume(Self.windDownVolume(windDown))
+    }
+    
+    private func applyVolume() {
+        audio.setVolume(volume * volume)  // squared: closer to how loudness is heard
+    }
+    
+    private func applyTone() {
+        gainChanged(gain: tone.appliedGain)
+        SpreadEQFromValues(innerFreqEQ: tone.appliedEQ)
+    }
+    
+    private func stopCountdown() {
+        countdown?.cancel()
+        timerEnd = nil
     }
     
     private func startCountdown() {
+        countdown?.cancel()
+        // Counts to a fixed end time, so long timers don't drift away from the Live Activity.
+        let end = Date.now.addingTimeInterval(Double(timerRemaining))
+        timerEnd = end
         countdown = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
-                timerRemaining -= 1
-                setFade(Self.fadeVolume(remaining: timerRemaining, totalMinutes: timerMinutes))
+                timerRemaining = max(0, Int(end.timeIntervalSinceNow.rounded()))
+                updateWindDown()
                 if timerRemaining <= 0 {
-                    setPlaying(false)
+                    timerEnded = true
+                    setPlaying(false, fadingOver: 5)
                     timerRemaining = timerMinutes * 60  // ready for next time
                     endLiveActivity()
                     publishState()
@@ -238,53 +255,22 @@ final class AudioContentViewModel {
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
     }
-    private func settupFFTBinFrequencies(){
-        fftBinFreq = Array(repeating: Float(0.0), count: halfbufferSize)
-        let offset = Float(sampleRate / Double(bufferSize))
-        for i in 0..<(halfbufferSize){
-            fftBinFreq[i] = Float(i) * offset
-        }
-    }
-    public func PlayPause(play: Bool){
-        if(play){
-            audio.play()
-        }else{
-            audio.pause()
-        }
-    }
-    public func outWave() -> [Float]{
-        return audio.waveMag
-    }
-    public func outFFTMag() -> [Float]{
-        return audio.fftMag// fftToVisual(data: audio.fftMag)
-    }
-    private func fftToVisual(data : [Float]) -> [Float]{
-        var visual = Array(repeating: Float(0.0), count: logarithmicBinsFreq.count)
-        if(data.count == 0){
-            return visual
-        }
-        for i in 0..<(logarithmicBinsFreq.count){
-            for j in 0..<(linearToLogarithmicBins[i].count){
-                visual[i] += data[linearToLogarithmicBins[i][j]]
-            }
-            visual[i] /= Float(linearToLogarithmicBins[i].count)
-        }
-        return visual
-    }
-    private func updateFreqEQValues(freqEQ: [Float]) async {
-        await audio.setEquailizerOptions(gains: freqEQ)
+    // Live loudness as 0...1, from -55 dB (quiet Trees) to -10 dB (loud Rain).
+    var loudness: Double { Self.loudness(rms: audio.rms) }
+    nonisolated static func loudness(rms: Float) -> Double {
+        rms > 0 ? min(max((20 * log10(Double(rms)) + 55) / 45, 0), 1) : 0
     }
     public func gainChanged(gain : Float){
         audio.setGain(gain: gain)
     }
-    public func SpreadEQFromValues(innerFreqEQ : [Float]) async {
+    public func SpreadEQFromValues(innerFreqEQ : [Float]) {
         freqEQOuter = Array(repeating: Float(0.0), count: backFrequencies.count)
         for i in 0..<(outerInnerFrequencyPercentages.count){
             for (index, percentage) in outerInnerFrequencyPercentages[i] {
                 freqEQOuter[i] += innerFreqEQ[index] * percentage
             }
         } 
-        await updateFreqEQValues(freqEQ: freqEQOuter)
+        audio.setEquailizerOptions(gains: freqEQOuter)
     }
     // Solo one sound: it plays at full level and every other sound goes silent.
     public func changeAudioFile(audioFile: String, currentlyPlaying _: Bool){
@@ -324,7 +310,7 @@ extension AudioContentViewModel: AudioDelegate {
     func audio(didPause manager: Audio) {
         guard isPlaying else { return }
         isPlaying = false
-        countdown?.cancel()
+        stopCountdown()
         updateNowPlaying()
     }
     func audio(didStop manager: Audio) {}

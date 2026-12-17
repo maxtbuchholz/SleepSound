@@ -25,13 +25,19 @@ final class Audio {
     private let audioEngine = AVAudioEngine()
     private let mixNode = AVAudioMixerNode()
     private var EQNode: AVAudioUnitEQ?
+    // The make-up gain pushes loud sounds (Rain with pink or brown) past full scale; this keeps them from distorting.
+    private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+        componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
+        componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
     // shortcut: each loop is decoded on first use and kept (~115 MB with all four mixed); stream from disk if memory becomes a problem.
     private var players: [String: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
     private var levels: [String: Float] = [:]
-    // The audio tap writes these on the render thread while the UI reads them, so they sit behind a lock.
-    private let meters = OSAllocatedUnfairLock(initialState: (wave: [Float](), fft: [Float]()))
-    public var waveMag : [Float] { meters.withLock { $0.wave } }
-    public var fftMag : [Float] { meters.withLock { $0.fft } }
+    // The audio tap writes this on the render thread while the UI reads it, so it sits behind a lock.
+    private let meter = OSAllocatedUnfairLock(initialState: Float(0))
+    public var rms: Float { meter.withLock { $0 } }
+    private var windDownVolume: Float = 1
+    private var playFade: Float = 0   // 0 stopped ... 1 playing; ramps so starting and stopping never cut
+    private var ramp: Task<Void, Never>?
     private var wantsToPlay = false
     private var interruptionObserver: NSObjectProtocol?
     init(frequencies: [Int]) {
@@ -61,11 +67,14 @@ final class Audio {
 
         audioEngine.attach(mixNode)
         audioEngine.attach(EQNode!)
+        audioEngine.attach(limiter)
         let mixer = audioEngine.mainMixerNode
         audioEngine.connect(mixNode, to: EQNode!, format: mixer.outputFormat(forBus: 0))
-        audioEngine.connect(EQNode!, to: mixer, format: mixer.outputFormat(forBus: 0))
+        audioEngine.connect(EQNode!, to: limiter, format: mixer.outputFormat(forBus: 0))
+        audioEngine.connect(limiter, to: mixer, format: mixer.outputFormat(forBus: 0))
 
-        Audio.installMeterTap(on: audioEngine.mainMixerNode, meters: meters)
+        // Before the main mixer, so the orb follows the sound and its fades but still breathes at a low Volume.
+        Audio.installMeterTap(on: limiter, meter: meter)
         interruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             // Read the plain values here; Notification itself isn't Sendable.
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
@@ -78,16 +87,12 @@ final class Audio {
     }
     // nonisolated so the tap closure isn't main-actor isolated: it runs on the audio render thread,
     // and Swift 6 would trap if a main-actor closure ran there.
-    private nonisolated static func installMeterTap(on mixer: AVAudioMixerNode, meters: OSAllocatedUnfairLock<(wave: [Float], fft: [Float])>) {
-        let bufferSize = 1024
-        let waveDisplaySize = 100
-        nonisolated(unsafe) let fftSetup = vDSP_DFT_zop_CreateSetup(nil, UInt(bufferSize), vDSP_DFT_Direction.FORWARD)
-        mixer.installTap(onBus: 0, bufferSize: UInt32(bufferSize), format: nil) { buffer, _ in
-            // The tap's buffer size is only a request; skip short buffers so the FFT never reads past the end.
-            guard let samples = buffer.floatChannelData?[0], let fftSetup, buffer.frameLength >= UInt32(bufferSize) else { return }
-            let wave = Array(UnsafeBufferPointer(start: samples, count: waveDisplaySize))
-            let fft = FFT.vfft(data: samples, setup: fftSetup)
-            meters.withLock { $0 = (wave, fft) }
+    private nonisolated static func installMeterTap(on node: AVAudioNode, meter: OSAllocatedUnfairLock<Float>) {
+        node.installTap(onBus: 0, bufferSize: 1024, format: nil) { buffer, _ in
+            guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+            var rms: Float = 0
+            vDSP_rmsqv(samples, 1, &rms, vDSP_Length(buffer.frameLength))
+            meter.withLock { [rms] in $0 = rms }
         }
     }
     public func isEngineRunning() -> Bool {
@@ -134,6 +139,9 @@ final class Audio {
     // A call or Siri stops the engine; resume afterwards if the system says to and we were playing.
     private func handleInterruption(type: UInt?, options: UInt?) {
         if let type, AVAudioSession.InterruptionType(rawValue: type) == .began {
+            ramp?.cancel()
+            playFade = 0  // the system already silenced us; fade back in on resume
+            applyFades()
             delegate?.audio(didPause: self)  // keep wantsToPlay so we can resume
             return
         }
@@ -160,21 +168,46 @@ final class Audio {
         for (name, player) in players where (levels[name] ?? 0) > 0 {
             player.node.play()
         }
+        fade(to: 1, over: 1)
         delegate?.audio(didStart: self)
     }
 
-    public func pause() {
+    public func pause(fadingOver seconds: Double = 1) {
         wantsToPlay = false
-        for player in players.values {
-            player.node.pause()
+        fade(to: 0, over: seconds) { [weak self] in
+            for player in self?.players.values.map(\.node) ?? [] {
+                player.pause()
+            }
         }
         delegate?.audio(didPause: self)
     }
-    // Master volume for the sleep-timer fade.
+    // The Volume slider.
     public func setVolume(_ volume: Float) {
-        mixNode.outputVolume = volume
+        audioEngine.mainMixerNode.outputVolume = volume
     }
-    public func setEquailizerOptions(gains: [Float]) async {
+    // The sleep timer easing the sound down.
+    public func setWindDownVolume(_ volume: Float) {
+        windDownVolume = volume
+        applyFades()
+    }
+    private func applyFades() {
+        mixNode.outputVolume = windDownVolume * playFade
+    }
+    // A new fade replaces the running one and starts from where it got to, so quick play/pause taps stay smooth.
+    private func fade(to target: Float, over seconds: Double, then done: (() -> Void)? = nil) {
+        ramp?.cancel()
+        let start = playFade, steps = max(1, Int(seconds * 50))
+        ramp = Task { [weak self] in
+            for step in 1...steps {
+                try? await Task.sleep(for: .milliseconds(20))
+                guard let self, !Task.isCancelled else { return }
+                playFade = start + (target - start) * Float(step) / Float(steps)
+                applyFades()
+            }
+            done?()
+        }
+    }
+    public func setEquailizerOptions(gains: [Float]) {
         guard let EQNode = EQNode else {
             return
         }
