@@ -10,12 +10,13 @@ import SwiftUI
 // The time, and what's left of the sleep timer, in dim red-amber under the sleeping orb.
 struct SleepClock: View {
     let timerRemaining: Int?
+    @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 60  // the app caps the text size
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             VStack(spacing: 8) {
                 Text(context.date, format: .dateTime.hour().minute())
-                    .font(.system(size: 60, weight: .light, design: .rounded))
+                    .font(.system(size: timeSize, weight: Typography.lateWeight(context.date), design: .rounded))
                     .foregroundStyle(Color(hex: 0xA04E28))
                 if let timerRemaining {
                     Text("\(Typography.hoursMinutes(timerRemaining)) left")

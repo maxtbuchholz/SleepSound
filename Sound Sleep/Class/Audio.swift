@@ -12,7 +12,6 @@ import os
 @MainActor
 protocol AudioDelegate: AnyObject {
     func audio(didStart manager: Audio)
-    func audio(didStop manager: Audio)
     func audio(didPause manager: Audio)
 }
 // One engine for every sound: each loop has its own player node, mixed by level into a
@@ -30,8 +29,8 @@ final class Audio {
         componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
         componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
     // shortcut: each loop is decoded on first use and kept (~115 MB with all four mixed); stream from disk if memory becomes a problem.
-    private var players: [String: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
-    private var levels: [String: Float] = [:]
+    private var players: [Sound: (node: AVAudioPlayerNode, buffer: AVAudioPCMBuffer)] = [:]
+    private var levels: [Sound: Float] = [:]
     // The audio tap writes this on the render thread while the UI reads it, so it sits behind a lock.
     private let meter = OSAllocatedUnfairLock(initialState: Float(0))
     public var rms: Float { meter.withLock { $0 } }
@@ -45,15 +44,12 @@ final class Audio {
     }
 
     fileprivate func setUpEngine(frequencies: [Int]) {
-        do{
-            let audioSession = AVAudioSession.sharedInstance()
-
-            try audioSession.setCategory(AVAudioSession.Category.soloAmbient)
+        do {
             // No .mixWithOthers: iOS only gives lock-screen / Control Center controls to non-mixable audio.
-            do { try AVAudioSession.sharedInstance().setCategory(AVAudioSession.Category.playback);
-            try AVAudioSession.sharedInstance().setActive(true) } catch { print(error) }
-        } catch{
-
+            try AVAudioSession.sharedInstance().setCategory(.playback)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            Logger(subsystem: "com.MaxBuchholz.SoftSleep", category: "audio").error("Audio session setup failed: \(error)")
         }
         // initial Equalizer.
         EQNode = AVAudioUnitEQ(numberOfBands: frequencies.count)
@@ -95,10 +91,6 @@ final class Audio {
             meter.withLock { [rms] in $0 = rms }
         }
     }
-    public func isEngineRunning() -> Bool {
-        return audioEngine.isRunning
-    }
-
     public func engineStart() {
         audioEngine.prepare()
         do {
@@ -109,31 +101,31 @@ final class Audio {
     }
 
     // Sets how loud one loop is in the mix (0 = silent). Loads it the first time it's heard.
-    public func setLevel(_ level: Float, for name: String) {
-        levels[name] = level
-        if level > 0, players[name] == nil {
-            load(name)
+    public func setLevel(_ level: Float, for sound: Sound) {
+        levels[sound] = level
+        if level > 0, players[sound] == nil {
+            load(sound)
         }
-        guard let player = players[name] else { return }
+        guard let player = players[sound] else { return }
         player.node.volume = level
         if wantsToPlay, level > 0, !player.node.isPlaying {
             player.node.play()
         }
     }
 
-    private func load(_ name: String) {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3"),
+    private func load(_ sound: Sound) {
+        guard let url = Bundle.main.url(forResource: sound.rawValue, withExtension: "mp3"),
               let file = try? AVAudioFile(forReading: url),
               let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
               (try? file.read(into: buffer)) != nil else {
-            assertionFailure("failed to load \(name).mp3")
+            assertionFailure("failed to load \(sound.rawValue).mp3")
             return
         }
         let node = AVAudioPlayerNode()
         audioEngine.attach(node)
         audioEngine.connect(node, to: mixNode, format: buffer.format)
         node.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-        players[name] = (node, buffer)
+        players[sound] = (node, buffer)
     }
 
     // A call or Siri stops the engine; resume afterwards if the system says to and we were playing.
@@ -165,7 +157,7 @@ final class Audio {
                 player.node.scheduleBuffer(player.buffer, at: nil, options: .loops, completionHandler: nil)
             }
         }
-        for (name, player) in players where (levels[name] ?? 0) > 0 {
+        for (sound, player) in players where (levels[sound] ?? 0) > 0 {
             player.node.play()
         }
         fade(to: 1, over: 1)
@@ -207,7 +199,7 @@ final class Audio {
             done?()
         }
     }
-    public func setEquailizerOptions(gains: [Float]) {
+    public func setEqualizerGains(_ gains: [Float]) {
         guard let EQNode = EQNode else {
             return
         }

@@ -39,3 +39,15 @@ struct Theme: Equatable {
 extension EnvironmentValues {
     @Entry var theme = Theme.night
 }
+
+// Every button gives a little the moment it's touched. With Reduce Motion it dims instead.
+struct PressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .opacity(configuration.isPressed && reduceMotion ? 0.7 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
+    }
+}

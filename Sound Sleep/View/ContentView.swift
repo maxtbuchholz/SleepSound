@@ -9,6 +9,7 @@ import SwiftUI
 struct ContentView: View {
     let viewModel: AudioContentViewModel
     @ScaledMetric(relativeTo: .largeTitle) private var orbDiameter: CGFloat = 132
+    @ScaledMetric(relativeTo: .largeTitle) private var readoutSize: CGFloat = 44
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     @Environment(\.scenePhase) private var scenePhase
@@ -23,14 +24,14 @@ struct ContentView: View {
     private var soundPlaying: Bool { viewModel.isPlaying }
     private var timerSet: Bool { viewModel.timerMinutes > 0 }
     private var windDown: Double { soundPlaying ? viewModel.windDown : 0 }
-    private var currentSound: SoundOption { SoundCatalog.sound(viewModel.audioFile) }
+    private var currentSound: Sound { viewModel.audioFile }
     private var ringDiameter: CGFloat { orbDiameter * 1.32 }
     // Fading to sleep is slow, waking is quick.
     private var sleepAnimation: Animation { asleep ? .easeInOut(duration: 3) : .easeOut(duration: 0.6) }
 
     var body: some View {
         ZStack {
-            Backdrop(shaderMode: Float(SoundCatalog.sounds.firstIndex(of: currentSound) ?? 0),
+            Backdrop(shaderMode: Float(Sound.allCases.firstIndex(of: currentSound) ?? 0),
                      animating: soundPlaying, asleep: asleep)
             VStack(spacing: 12) {
                 SoundMixer(viewModel: viewModel, orbDiameter: ringDiameter, hidden: asleep) { lamp }
@@ -73,7 +74,6 @@ struct ContentView: View {
         .fontDesign(.rounded)
         .tint(theme.accent)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: soundPlaying)
-        .sensoryFeedback(.impact(flexibility: .soft), trigger: viewModel.timerMinutes)
         .onChange(of: soundPlaying) {
             // When the timer ends the screen stays dark; any other stop brings the controls back.
             if !viewModel.timerEnded { wake() }
@@ -83,6 +83,7 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { old, new in
             theme = .current()
+            if new == .background { viewModel.saveSliders() }
             // Opening the app again should show the app, not last night's black screen
             // (the timer usually ends while the phone is locked).
             if old == .background || new == .background { wake() }
@@ -126,7 +127,7 @@ struct ContentView: View {
     private var timerReadout: some View {
         VStack(spacing: 2) {
             Text(Typography.hoursMinutes(viewModel.timerRemaining))
-                .font(.system(size: 44, weight: .light, design: .rounded)).monospacedDigit()
+                .font(.system(size: readoutSize, weight: .light, design: .rounded)).monospacedDigit()
                 .foregroundStyle(theme.text)
                 .contentTransition(.numericText(countsDown: true))
             Text(viewModel.timerEnd.map { "fades out at \($0.formatted(date: .omitted, time: .shortened))" } ?? "sleep timer")
@@ -158,7 +159,7 @@ struct ContentView: View {
                 .frame(minWidth: 48, minHeight: 48)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(name)
     }
 
@@ -219,5 +220,5 @@ private struct SheetStyle: ViewModifier {
 }
 
 #Preview {
-    ContentView(viewModel: AudioContentViewModel(audioFile: "whiteNoise"))
+    ContentView(viewModel: AudioContentViewModel(audioFile: .whiteNoise))
 }

@@ -53,7 +53,7 @@ struct ToneSheet: View {
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([Self.compact, .large], selection: $detent)
         .onChange(of: showEQ) { detent = showEQ ? .large : Self.compact }
-        .sensoryFeedback(.selection, trigger: viewModel.tone.noiseType)
+        .sensoryFeedback(trigger: viewModel.tone.noiseType) { _, new in new == "brown" ? nil : .selection }  // brown thumps instead
         .onChange(of: viewModel.tone.noiseType) {
             if viewModel.tone.noiseType == "brown" { Haptics.thump() }
         }
@@ -91,7 +91,7 @@ struct ToneSheet: View {
                 .overlay(Capsule().stroke(selected ? theme.accent : theme.muted.opacity(0.4), lineWidth: 1))
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -101,6 +101,7 @@ private struct TonePad: View {
     @Binding var warmth: Double
     @Binding var distance: Double
     @Environment(\.theme) private var theme
+    @State private var grab: (at: CGPoint, warmth: Double, distance: Double)?
     private let inset: CGFloat = 38  // keeps the knob off the labels
 
     var body: some View {
@@ -126,10 +127,13 @@ private struct TonePad: View {
             }
             .font(.footnote).foregroundStyle(theme.muted)
             .contentShape(.rect)
-            .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                warmth = min(max((value.location.x - inset) / w, 0), 1) * 2 - 1
-                distance = min(max((value.location.y - inset) / h, 0), 1)
-            })
+            // Moves from where the knob was, so a stray touch changes nothing.
+            .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .global).onChanged { drag in
+                let from = grab?.at == drag.startLocation ? grab! : (at: drag.startLocation, warmth: warmth, distance: distance)
+                grab = from
+                warmth = min(max(from.warmth + drag.translation.width / w * 2, -1), 1)
+                distance = min(max(from.distance + drag.translation.height / h, 0), 1)
+            }.onEnded { _ in grab = nil })
         }
         .accessibilityRepresentation {
             VStack {
@@ -148,6 +152,7 @@ private struct LampSlider: View {
     var track: [Color]?
     var spokenValue: String?
     @Environment(\.theme) private var theme
+    @State private var grab: (at: CGPoint, value: Float)?
     private let knob: CGFloat = 24
 
     var body: some View {
@@ -165,10 +170,13 @@ private struct LampSlider: View {
             }
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
-            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                let fraction = min(max((drag.location.x - knob / 2) / travel, 0), 1)
-                value = range.lowerBound + Float(fraction) * (range.upperBound - range.lowerBound)
-            })
+            // Moves from where the knob was, so a stray touch can't turn the volume all the way up.
+            .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .global).onChanged { drag in
+                let from = grab?.at == drag.startLocation ? grab! : (at: drag.startLocation, value: value)
+                grab = from
+                let moved = Float(drag.translation.width / travel) * (range.upperBound - range.lowerBound)
+                value = min(max(from.value + moved, range.lowerBound), range.upperBound)
+            }.onEnded { _ in grab = nil })
         }
         .frame(height: 44)
         .accessibilityRepresentation {
@@ -181,11 +189,12 @@ private struct LampSlider: View {
     }
 }
 
-// The EQ as one curve: drag anywhere to pull the nearest band up or down.
+// The EQ as one curve: drag anywhere to pull the band under your finger up or down.
 private struct EQCurve: View {
     @Binding var eq: [Float]
     let frequencies: [Int]
     @Environment(\.theme) private var theme
+    @State private var grab: (at: CGPoint, band: Int, value: Float)?
     private let height: CGFloat = 170
 
     var body: some View {
@@ -214,11 +223,13 @@ private struct EQCurve: View {
                     }
                 }
                 .contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                    let band = min(max(Int(value.location.x / column), 0), eq.count - 1)
-                    let depth = min(max((value.location.y - 10) / (height - 20), 0), 1)
-                    eq[band] = Float(depth) * Tone.eqRange.lowerBound
-                })
+                .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .global).onChanged { drag in
+                    let band = min(max(Int((drag.startLocation.x - geo.frame(in: .global).minX) / column), 0), eq.count - 1)
+                    let from = grab?.at == drag.startLocation ? grab! : (at: drag.startLocation, band: band, value: eq[band])
+                    grab = from
+                    let moved = Float(drag.translation.height / (height - 20)) * Tone.eqRange.lowerBound
+                    eq[from.band] = min(max(from.value + moved, Tone.eqRange.lowerBound), Tone.eqRange.upperBound)
+                }.onEnded { _ in grab = nil })
             }
             .frame(height: height)
             HStack(spacing: 0) {

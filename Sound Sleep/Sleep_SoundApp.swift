@@ -16,7 +16,7 @@ struct Sleep_SoundApp: App {
         if CommandLine.arguments.contains("-uiTestReset"), let id = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: id)
         }
-        _viewModel = State(initialValue: AudioContentViewModel(audioFile: UserDefaults.standard.string(forKey: "audioFile") ?? "whiteNoise"))
+        _viewModel = State(initialValue: AudioContentViewModel(audioFile: UserDefaults.standard.string(forKey: "audioFile").flatMap(Sound.init) ?? .whiteNoise))
     }
     var body: some Scene {
         WindowGroup {

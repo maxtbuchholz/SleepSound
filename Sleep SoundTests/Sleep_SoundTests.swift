@@ -55,19 +55,49 @@ struct NoiseCurveTests {
 
 struct CatalogTests {
     @Test func everySoundIsBundled() {
-        for sound in SoundCatalog.sounds {
-            #expect(Bundle.main.url(forResource: sound.id, withExtension: "mp3") != nil, "\(sound.id).mp3 missing")
+        for sound in Sound.allCases {
+            #expect(Bundle.main.url(forResource: sound.rawValue, withExtension: "mp3") != nil, "\(sound.rawValue).mp3 missing")
         }
     }
 
     @Test func idsAndNamesAreUnique() {
-        #expect(Set(SoundCatalog.sounds.map(\.id)).count == SoundCatalog.sounds.count)
-        #expect(Set(SoundCatalog.sounds.map(\.name)).count == SoundCatalog.sounds.count)
+        #expect(Set(Sound.allCases.map(\.name)).count == Sound.allCases.count)
         #expect(Set(SoundCatalog.noiseColors.map(\.id)).count == SoundCatalog.noiseColors.count)
     }
 
-    @Test func unknownSoundFallsBackToNoise() {
-        #expect(SoundCatalog.sound("nope").id == "whiteNoise")
+    // Saved settings and shortcuts store these strings.
+    @Test func savedSoundNamesNeverChange() {
+        #expect(Sound.allCases.map(\.rawValue) == ["whiteNoise", "rainWindow", "rainGarage", "trees"])
+        #expect(SoundChoice.allCases.allSatisfy { Sound(rawValue: $0.rawValue) != nil })
+    }
+}
+
+struct SpokeTests {
+    let spoke = Spoke(mid: .zero, dir: CGVector(dx: 0.6, dy: 0.8), near: 100, far: 200)
+    private func outward(_ points: CGFloat) -> CGSize { CGSize(width: 0.6 * points, height: 0.8 * points) }
+
+    @Test func bubbleFollowsTheFinger() {
+        #expect(abs(spoke.level(from: 0.5, dragged: outward(-25)) - 0.75) < 0.001)
+        #expect(abs(spoke.level(from: 0.5, dragged: outward(25)) - 0.25) < 0.001)
+        #expect(spoke.level(from: 0.5, dragged: CGSize(width: 80, height: -60)) == 0.5, "sideways must not count")
+        let moved = spoke.position(at: 0.25), from = spoke.position(at: 0.5)
+        #expect(abs(hypot(moved.x - from.x, moved.y - from.y) - 25) < 0.001)
+    }
+
+    @Test func endsResistMoreAndMore() {
+        func distance(_ level: CGFloat) -> CGFloat { hypot(spoke.position(at: level).x, spoke.position(at: level).y) }
+        #expect(distance(0) == 200 && distance(1) == 100)
+        let first = distance(-0.2) - 200, second = distance(-0.4) - distance(-0.2)
+        #expect(first > 0 && first < 20 && second > 0 && second < first)
+        #expect(distance(-50) < 240 && distance(50) > 60)
+        #expect(abs((100 - distance(1.2)) - first) < 0.001)
+    }
+
+    @Test func flicksCarryOnAndSlowReleasesStay() {
+        #expect(spoke.landing(from: 0.5, dragged: outward(10), predicted: outward(150)) == 0)
+        #expect(spoke.landing(from: 0.5, dragged: outward(-10), predicted: outward(-150)) == 1)
+        #expect(abs(spoke.landing(from: 0.5, dragged: outward(10), predicted: outward(40)) - 0.4) < 0.001)
+        #expect(spoke.landing(from: 0.5, dragged: outward(90), predicted: outward(90)) == 0)
     }
 }
 
@@ -193,7 +223,7 @@ struct ViewModelTests {
     init() { UserDefaults.standard.removeObject(forKey: "sleepMinutes") }
 
     @Test func playPauseUpdatesStateAndWidgets() async throws {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { vm.setPlaying(false) }
         vm.setPlaying(true)
         #expect(vm.isPlaying)
@@ -209,7 +239,7 @@ struct ViewModelTests {
     }
 
     @Test func sleepTimerIsSavedAndCountsDownOnlyWhilePlaying() async throws {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { vm.setPlaying(false); vm.setSleepTimer(minutes: 0) }
         vm.setSleepTimer(minutes: 5)
         #expect(vm.timerRemaining == 300)
@@ -227,7 +257,7 @@ struct ViewModelTests {
     }
 
     @Test func turningTheTimerOffClearsIt() {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         vm.setSleepTimer(minutes: 30)
         vm.setSleepTimer(minutes: 0)
         #expect(vm.timerMinutes == 0 && vm.timerRemaining == 0)
@@ -235,11 +265,11 @@ struct ViewModelTests {
     }
 
     @Test func switchingSoundsKeepsPlaying() async throws {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { vm.setPlaying(false) }
         vm.setPlaying(true)
-        for sound in SoundCatalog.sounds {
-            vm.changeAudioFile(audioFile: sound.id, currentlyPlaying: vm.isPlaying)
+        for sound in Sound.allCases {
+            vm.solo(sound)
             #expect(vm.isPlaying)
             #expect(SharedState.read().soundName == sound.name)
         }
@@ -248,10 +278,10 @@ struct ViewModelTests {
     }
 
     @Test func eqAcceptsEveryNoiseCurve() {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         let noise = NoiseTypes()
         for option in SoundCatalog.noiseColors {
-            vm.SpreadEQFromValues(innerFreqEQ: noise.Types[option.id]!(vm.frequencies))
+            vm.spreadEQ(noise.Types[option.id]!(vm.frequencies))
             vm.gainChanged(gain: noise.Gains[option.id]!)
         }
     }
@@ -263,39 +293,63 @@ struct MixTests {
     init() { UserDefaults.standard.removeObject(forKey: "mix") }
 
     @Test func mixingKeepsTheLoudestAsTheMainSound() {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { UserDefaults.standard.removeObject(forKey: "mix") }
-        vm.setLevel(0.5, for: "rainWindow")
-        #expect(vm.audioFile == "whiteNoise")
+        vm.setLevel(0.5, for: .rainWindow)
+        #expect(vm.audioFile == .whiteNoise)
         #expect(vm.mixName == "Noise + Rain")
-        vm.setLevel(0.2, for: "whiteNoise")
-        #expect(vm.audioFile == "rainWindow")
+        vm.setLevel(0.2, for: .whiteNoise)
+        #expect(vm.audioFile == .rainWindow)
         #expect((UserDefaults.standard.dictionary(forKey: "mix") as? [String: Float])?["rainWindow"] == 0.5)
     }
 
     @Test func levelsAreClampedAndSoloResetsTheMix() {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { UserDefaults.standard.removeObject(forKey: "mix") }
-        vm.setLevel(3, for: "trees")
-        vm.setLevel(-1, for: "rainGarage")
-        #expect(vm.levels["trees"] == 1 && vm.levels["rainGarage"] == 0)
-        vm.changeAudioFile(audioFile: "rainGarage", currentlyPlaying: false)
-        #expect(vm.levels.filter { $0.value > 0 }.keys.sorted() == ["rainGarage"])
+        vm.setLevel(3, for: .trees)
+        vm.setLevel(-1, for: .rainGarage)
+        #expect(vm.levels[.trees] == 1 && vm.levels[.rainGarage] == 0)
+        vm.solo(.rainGarage)
+        #expect(vm.levels.filter { $0.value > 0 }.keys.map(\.rawValue) == ["rainGarage"])
         #expect(vm.mixName == "Rain 2")
     }
 
-    @Test func savedMixIsRestored() {
-        UserDefaults.standard.set(["trees": Float(0.7), "rainWindow": Float(0.3)], forKey: "mix")
+    @Test func draggingSavesOnlyWhenItEnds() {
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { UserDefaults.standard.removeObject(forKey: "mix") }
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
-        #expect(vm.audioFile == "trees")
-        #expect(vm.levels["rainWindow"] == 0.3)
+        vm.setLevel(0.4, for: .trees, publish: false)
+        #expect(vm.levels[.trees] == 0.4)
+        #expect(UserDefaults.standard.dictionary(forKey: "mix") == nil)
+        vm.setLevel(0.4, for: .trees)
+        #expect((UserDefaults.standard.dictionary(forKey: "mix") as? [String: Float])?["trees"] == 0.4)
+    }
+
+    @Test func slidersSaveOnceTheyRestOrTheAppLeaves() async throws {
+        let defaults = UserDefaults.standard, old = defaults.object(forKey: "volume")
+        defer { defaults.set(old, forKey: "volume") }
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
+        defaults.removeObject(forKey: "volume")
+        vm.volume = 0.6
+        #expect(defaults.object(forKey: "volume") == nil)
+        vm.saveSliders()
+        #expect(defaults.object(forKey: "volume") as? Float == 0.6)
+        vm.volume = 0.3
+        try await Task.sleep(for: .milliseconds(900))
+        #expect(defaults.object(forKey: "volume") as? Float == 0.3)
+    }
+
+    @Test func savedMixIsRestored() {
+        UserDefaults.standard.set(["trees": Float(0.7), "rainWindow": Float(0.3), "removedSound": Float(1)], forKey: "mix")
+        defer { UserDefaults.standard.removeObject(forKey: "mix") }
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
+        #expect(vm.audioFile == .trees)
+        #expect(vm.levels[.rainWindow] == 0.3)
     }
 
     @Test func playingAMixDeliversAudio() async throws {
-        let vm = AudioContentViewModel(audioFile: "whiteNoise")
+        let vm = AudioContentViewModel(audioFile: .whiteNoise)
         defer { vm.setPlaying(false); UserDefaults.standard.removeObject(forKey: "mix") }
-        vm.setLevel(0.6, for: "trees")
+        vm.setLevel(0.6, for: .trees)
         vm.setPlaying(true)
         try await Task.sleep(for: .milliseconds(1500))
         #expect(vm.loudness > 0)
