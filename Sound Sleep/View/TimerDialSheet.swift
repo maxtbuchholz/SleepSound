@@ -12,11 +12,14 @@ struct TimerDialSheet: View {
     let viewModel: AudioContentViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
-    @State private var dragMinutes: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var numeralSize: CGFloat = 44  // SheetStyle caps the text size
+    @State private var dragged: Double?   // how far round the finger is, 0...1
+    @GestureState private var touching = false
     private let maxMinutes = 300
     static let presets = [1, 5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 300]
 
-    private var minutes: Int { dragMinutes ?? viewModel.timerMinutes }
+    private var minutes: Int { dragged.map { Int(($0 * Double(maxMinutes) / 5).rounded()) * 5 } ?? viewModel.timerMinutes }
 
     var body: some View {
         ScrollView {
@@ -37,6 +40,7 @@ struct TimerDialSheet: View {
         let selected = viewModel.timerMinutes == minutes
         return Button {
             viewModel.setSleepTimer(minutes: minutes)
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             dismiss()
         } label: {
             Text(title).font(.subheadline)
@@ -45,7 +49,7 @@ struct TimerDialSheet: View {
                 .overlay(Capsule().stroke(selected ? theme.accent : theme.muted.opacity(0.4), lineWidth: 1))
                 .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -53,8 +57,7 @@ struct TimerDialSheet: View {
         GeometryReader { geo in
             let size = geo.size.width
             let radius = size / 2 - 16
-            let fraction = Double(minutes) / Double(maxMinutes)
-            let angle = Angle.degrees(fraction * 360 - 90)
+            let fraction = dragged ?? Double(minutes) / Double(maxMinutes)
             ZStack {
                 ForEach(0..<60) { i in
                     Capsule().fill(theme.muted.opacity(i % 6 == 0 ? 0.7 : 0.3))
@@ -69,35 +72,40 @@ struct TimerDialSheet: View {
                     .padding(16)
                 Circle().fill(theme.glow).frame(width: 26, height: 26)
                     .shadow(color: theme.accent, radius: 10)
-                    .offset(x: cos(angle.radians) * radius, y: sin(angle.radians) * radius)
+                    .offset(y: -radius)
+                    .rotationEffect(.degrees(fraction * 360))  // travels along the arc, not across it
                 VStack(spacing: 2) {
                     Text(minutes == 0 ? "Off" : Self.short(minutes))
-                        .font(.system(size: 44, weight: .light, design: .rounded))
+                        .font(.system(size: numeralSize, weight: .light, design: .rounded))
                         .monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 165)  // inside the tick marks
                         .contentTransition(.numericText())
                     Text("drag to set").font(.caption).foregroundStyle(theme.muted)
                 }
             }
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: minutes)
+            .animation(dragged != nil || reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 1), value: fraction)
             .contentShape(.circle)
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($touching) { _, touching, _ in touching = true }
                     .onChanged { value in
                         let dx = value.location.x - size / 2, dy = value.location.y - size / 2
-                        var degrees = atan2(dy, dx) * 180 / .pi + 90
-                        if degrees < 0 { degrees += 360 }
-                        var m = Int((degrees / 360 * Double(maxMinutes) / 5).rounded()) * 5
+                        var turn = atan2(dy, dx) / (2 * .pi) + 0.25
+                        if turn < 0 { turn += 1 }
                         // Don't jump across the top: stop at Off or at 5 hours instead.
-                        if minutes > 250 && m < 50 { m = maxMinutes }
-                        if minutes < 50 && m > 250 { m = 0 }
-                        dragMinutes = min(m, maxMinutes)
-                    }
-                    .onEnded { _ in
-                        if let dragMinutes { viewModel.setSleepTimer(minutes: dragMinutes) }
-                        dragMinutes = nil
+                        if minutes > 250 && turn < 1 / 6 { turn = 1 }
+                        if minutes < 50 && turn > 5 / 6 { turn = 0 }
+                        dragged = turn
                     }
             )
-            .sensoryFeedback(.selection, trigger: minutes)   // a tick at every 5-minute detent
+            // Also runs when the system takes the touch away, which onEnded doesn't.
+            .onChange(of: touching) {
+                guard !touching, dragged != nil else { return }
+                viewModel.setSleepTimer(minutes: minutes)
+                dragged = nil
+            }
+            // A tick at every 5-minute detent; presets have their own tap.
+            .sensoryFeedback(trigger: minutes) { _, _ in dragged != nil ? .selection : nil }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sleep timer dial")

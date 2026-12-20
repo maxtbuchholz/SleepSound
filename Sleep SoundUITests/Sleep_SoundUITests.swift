@@ -94,20 +94,30 @@ final class Sleep_SoundUITests: XCTestCase {
         XCTAssertTrue(app.sliders["Volume"].waitForExistence(timeout: 8))
     }
 
-    private func setNoise(_ position: CGFloat) {
-        app.sliders["Noise color"].coordinate(withNormalizedOffset: CGVector(dx: position, dy: 0.5)).tap()
+    // Drags the knob by a part of the slider's width, wherever the finger lands.
+    private func drag(_ slider: String, by part: CGFloat) {
+        let from = app.sliders[slider].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        hold(from, movedBy: CGVector(dx: app.sliders[slider].frame.width * part, dy: 0))
+    }
+
+    // Stops before letting go, so it isn't a flick.
+    private func hold(_ from: XCUICoordinate, movedBy offset: CGVector) {
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(offset), withVelocity: .fast, thenHoldForDuration: 0.3)
     }
 
     private var noise: String { app.sliders["Noise color"].value as? String ?? "" }
 
     func testToneSheetControls() {
         openTone()
-        for (name, position) in [("White", 0.98), ("Pink", 0.5), ("Brown", 0.02)] {
-            setNoise(position)
+        for (name, part) in [("White", 0.6), ("Pink", -0.45), ("Brown", -0.6)] {
+            drag("Noise color", by: part)
             XCTAssertEqual(noise, name)
         }
+        let volume = app.sliders["Volume"].value as? String
         app.sliders["Volume"].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
-        XCTAssertNotEqual(app.sliders["Volume"].value as? String, "1")
+        XCTAssertEqual(app.sliders["Volume"].value as? String, volume, "a stray tap changed the volume")
+        drag("Volume", by: -0.45)
+        XCTAssertNotEqual(app.sliders["Volume"].value as? String, volume)
         XCTAssertTrue(app.sliders["Warm to bright"].exists)
         XCTAssertTrue(app.sliders["Close to distant"].exists)
 
@@ -118,6 +128,11 @@ final class Sleep_SoundUITests: XCTestCase {
         for hz in ["125", "250", "500", "1,000", "2,000", "4,000", "8,000", "16,000"] {
             XCTAssertTrue(app.sliders["\(hz) hertz"].waitForExistence(timeout: 3), "missing \(hz) Hz slider")
         }
+        let band = app.sliders["500 hertz"], other = app.sliders["4,000 hertz"]
+        let before = band.value as? String, untouched = other.value as? String
+        hold(band.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), movedBy: CGVector(dx: 0, dy: 40))
+        XCTAssertNotEqual(band.value as? String, before, "dragging the curve didn't move its band")
+        XCTAssertEqual(other.value as? String, untouched)
         XCTAssertTrue(app.sliders["Boost"].exists)
         app.swipeUp()
         for name in ["Green", "Blue", "Violet"] {
@@ -176,13 +191,29 @@ final class Sleep_SoundUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Noise"].isSelected)
     }
 
+    // The bubble used to outrun the finger: halfway along its line must be about half volume.
+    func testBubbleTracksTheFingerAndPushingItOutMutes() {
+        let trees = app.buttons["Trees"], orb = app.buttons["Play"].frame
+        XCTAssertTrue(trees.waitForExistence(timeout: 5))
+        func distance(_ frame: CGRect) -> CGFloat { hypot(frame.midX - orb.midX, frame.midY - orb.midY) }
+        // Noise starts at full, as close as a bubble gets, and Trees at zero, as far out as it goes.
+        let half = (1 - distance(app.buttons["Noise"].frame) / distance(trees.frame)) / 2
+        let inward = CGVector(dx: (orb.midX - trees.frame.midX) * half, dy: (orb.midY - trees.frame.midY) * half)
+        hold(trees.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), movedBy: inward)
+        let percent = Int((trees.value as? String ?? "").replacingOccurrences(of: " percent", with: "")) ?? 0
+        XCTAssertTrue((35...65).contains(percent), "half the way gave \(percent) percent")
+
+        hold(trees.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), movedBy: CGVector(dx: -inward.dx * 2, dy: -inward.dy * 2))
+        XCTAssertEqual(trees.value as? String, "Off")
+    }
+
     func testSettingsSurviveRelaunch() {
         app.buttons["Rain 2"].tap()
         chooseTimer("45 minutes")
         openTone()
-        setNoise(0.02)
+        drag("Noise color", by: -0.6)
         XCTAssertEqual(noise, "Brown")
-        app.sliders["Volume"].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        drag("Volume", by: -0.45)
         let volume = app.sliders["Volume"].value as? String
         XCTAssertNotEqual(volume, "1")
         dismissSheet()

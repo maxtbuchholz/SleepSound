@@ -22,23 +22,24 @@ final class AudioContentViewModel {
     private var liveActivity: Activity<SleepTimerAttributes>?
     // How loud each sound is in the mix (0...1), saved between launches. audioFile is the loudest one,
     // which picks the background and the name shown on the Lock Screen.
-    private(set) var levels: [String: Float]
-    private(set) var audioFile: String
+    private(set) var levels: [Sound: Float]
+    private(set) var audioFile: Sound
     private(set) var isPlaying = false
     // Saved here rather than in the view so a cold start from Siri or Control Center gets them too.
     var tone = Tone.load() {
         didSet {
             guard tone != oldValue else { return }
-            tone.save()
+            saveSoon()
             applyTone()
         }
     }
     var volume = UserDefaults.standard.object(forKey: "volume") as? Float ?? 1 {
         didSet {
-            UserDefaults.standard.set(volume, forKey: "volume")
+            saveSoon()
             applyVolume()
         }
     }
+    private var pendingSave: Task<Void, Never>?
     // 0...1 over the end of the sleep timer: the sound eases down and the screen darkens with it.
     private(set) var windDown = 0.0
     // The timer ran out: the screen stays black until it's touched.
@@ -48,15 +49,16 @@ final class AudioContentViewModel {
     private(set) var timerRemaining = 0
     private(set) var timerEnd: Date?   // set while counting down
     private var countdown: Task<Void, Never>?
-    init(audioFile: String) {
-        let saved = (UserDefaults.standard.dictionary(forKey: "mix") as? [String: Float])?
-            .filter { id, level in SoundCatalog.sounds.contains { $0.id == id } && (0...1).contains(level) }
-        let mix = saved.flatMap { $0.values.contains { $0 > 0 } ? $0 : nil } ?? [audioFile: 1]
+    init(audioFile: Sound) {
+        let stored = UserDefaults.standard.dictionary(forKey: "mix") as? [String: Float] ?? [:]
+        let saved = Dictionary(uniqueKeysWithValues: stored.compactMap { id, level in Sound(rawValue: id).map { ($0, level) } })
+            .filter { (0...1).contains($0.value) }
+        let mix = saved.values.contains { $0 > 0 } ? saved : [audioFile: 1]
         levels = mix
         self.audioFile = Self.loudest(in: mix) ?? audioFile
         audio = Audio(frequencies: backFrequencies)
-        for (id, level) in mix {
-            audio.setLevel(level, for: id)
+        for (sound, level) in mix {
+            audio.setLevel(level, for: sound)
         }
         outerInnerFrequencyPercentages = Array(repeating: [:], count: backFrequencies.count)
         for i in 0..<(backFrequencies.count){
@@ -88,7 +90,7 @@ final class AudioContentViewModel {
         PlaybackBridge.isPlaying = { [weak self] in self?.isPlaying ?? false }
         PlaybackBridge.playSound = { [weak self] id, minutes in
             guard let self else { return }
-            self.changeAudioFile(audioFile: id, currentlyPlaying: self.isPlaying)
+            self.solo(Sound(rawValue: id) ?? .whiteNoise)
             if let minutes { self.setSleepTimer(minutes: minutes) }
             self.setPlaying(true)
         }
@@ -133,12 +135,12 @@ final class AudioContentViewModel {
     // Tells the Lock Screen widget, the Control Center toggle and the Live Activity what's going on.
     // "Rain + Trees" when sounds are mixed.
     var mixName: String {
-        let names = SoundCatalog.sounds.filter { (levels[$0.id] ?? 0) > 0.05 }.map(\.name)
-        return names.isEmpty ? SoundCatalog.sound(audioFile).name : names.joined(separator: " + ")
+        let names = Sound.allCases.filter { (levels[$0] ?? 0) > 0.05 }.map(\.name)
+        return names.isEmpty ? audioFile.name : names.joined(separator: " + ")
     }
     
     private func publishState() {
-        let name = mixName, symbol = SoundCatalog.sound(audioFile).symbol
+        let name = mixName, symbol = audioFile.symbol
         let timerOn = timerMinutes > 0 && timerRemaining > 0
         let endDate = Date.now.addingTimeInterval(Double(timerRemaining))
         SharedState.write(SharedSnapshot(soundName: name, symbol: symbol, isPlaying: isPlaying,
@@ -191,13 +193,31 @@ final class AudioContentViewModel {
         audio.setWindDownVolume(Self.windDownVolume(windDown))
     }
     
+    // Sliders change 60 times a second while dragged, so write once they rest.
+    private func saveSoon() {
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { self?.saveSliders() }
+        }
+    }
+    
+    // Also called when the app leaves the screen, so a change made just before isn't lost.
+    func saveSliders() {
+        guard let pendingSave else { return }
+        pendingSave.cancel()
+        self.pendingSave = nil
+        tone.save()
+        UserDefaults.standard.set(volume, forKey: "volume")
+    }
+    
     private func applyVolume() {
         audio.setVolume(volume * volume)  // squared: closer to how loudness is heard
     }
     
     private func applyTone() {
         gainChanged(gain: tone.appliedGain)
-        SpreadEQFromValues(innerFreqEQ: tone.appliedEQ)
+        spreadEQ(tone.appliedEQ)
     }
     
     private func stopCountdown() {
@@ -263,37 +283,39 @@ final class AudioContentViewModel {
     public func gainChanged(gain : Float){
         audio.setGain(gain: gain)
     }
-    public func SpreadEQFromValues(innerFreqEQ : [Float]) {
+    public func spreadEQ(_ innerFreqEQ: [Float]) {
         freqEQOuter = Array(repeating: Float(0.0), count: backFrequencies.count)
         for i in 0..<(outerInnerFrequencyPercentages.count){
             for (index, percentage) in outerInnerFrequencyPercentages[i] {
                 freqEQOuter[i] += innerFreqEQ[index] * percentage
             }
         } 
-        audio.setEquailizerOptions(gains: freqEQOuter)
+        audio.setEqualizerGains(freqEQOuter)
     }
     // Solo one sound: it plays at full level and every other sound goes silent.
-    public func changeAudioFile(audioFile: String, currentlyPlaying _: Bool){
-        for sound in SoundCatalog.sounds {
-            setLevel(sound.id == audioFile ? 1 : 0, for: sound.id, publish: false)
+    func solo(_ sound: Sound) {
+        for other in Sound.allCases where other != sound {
+            setLevel(0, for: other, publish: false)
         }
-        updateNowPlaying()
+        setLevel(1, for: sound)
     }
     
-    public func setLevel(_ level: Float, for id: String, publish: Bool = true) {
+    // While a bubble is dragged, publish is false: the sound follows, saving and the widgets wait for the end.
+    func setLevel(_ level: Float, for sound: Sound, publish: Bool = true) {
         let level = min(max(level, 0), 1)
-        levels[id] = level
-        audio.setLevel(level, for: id)
+        levels[sound] = level
+        audio.setLevel(level, for: sound)
         if let loudest = Self.loudest(in: levels) {
             audioFile = loudest
         }
-        UserDefaults.standard.set(levels, forKey: "mix")
-        UserDefaults.standard.set(audioFile, forKey: "audioFile")
-        if publish { updateNowPlaying() }
+        guard publish else { return }
+        UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: levels.map { ($0.key.rawValue, $0.value) }), forKey: "mix")
+        UserDefaults.standard.set(audioFile.rawValue, forKey: "audioFile")
+        updateNowPlaying()
     }
     
-    private static func loudest(in mix: [String: Float]) -> String? {
-        mix.filter { $0.value > 0 }.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }?.key
+    private static func loudest(in mix: [Sound: Float]) -> Sound? {
+        mix.filter { $0.value > 0 }.max { $0.value < $1.value || ($0.value == $1.value && $0.key.rawValue > $1.key.rawValue) }?.key
     }
 }
 
@@ -313,5 +335,4 @@ extension AudioContentViewModel: AudioDelegate {
         stopCountdown()
         updateNowPlaying()
     }
-    func audio(didStop manager: Audio) {}
 }

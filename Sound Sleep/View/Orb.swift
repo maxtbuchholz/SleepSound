@@ -39,7 +39,7 @@ struct Orb: View {
             }
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityLabel(playing ? "Pause" : "Play")
         .animation(.easeInOut(duration: 1.2), value: playing)
         .task(id: following) { await followLoudness() }

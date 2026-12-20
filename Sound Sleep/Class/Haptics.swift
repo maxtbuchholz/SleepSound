@@ -18,12 +18,12 @@ enum Haptics {
         return engine
     }()
 
-    static func play(sound id: String) {
-        switch id {
-        case "rainWindow": play(drops(at: [0, 0.09, 0.21, 0.27, 0.4, 0.52, 0.61]))
-        case "rainGarage": play(drops(at: [0, 0.04, 0.1, 0.13, 0.19, 0.24, 0.3, 0.33, 0.41, 0.46, 0.55, 0.6]))
-        case "trees": play([continuous(0.6, intensity: 0.3, sharpness: 0.15)] + drops(at: [0.15, 0.4], intensity: 0.25))
-        default: play([continuous(0.3, intensity: 0.35, sharpness: 0.6)])
+    static func play(_ sound: Sound) {
+        switch sound {
+        case .rainWindow: play(drops(at: [0, 0.09, 0.21, 0.27, 0.4, 0.52, 0.61]))
+        case .rainGarage: play(drops(at: [0, 0.04, 0.1, 0.13, 0.19, 0.24, 0.3, 0.33, 0.41, 0.46, 0.55, 0.6]))
+        case .trees: play([continuous(0.6, intensity: 0.3, sharpness: 0.15)] + drops(at: [0.15, 0.4], intensity: 0.25))
+        case .whiteNoise: play([continuous(0.3, intensity: 0.35, sharpness: 0.6)])
         }
     }
 

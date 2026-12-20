@@ -7,12 +7,37 @@
 
 import SwiftUI
 
-// The bundled loops and noise colors, with what the UI needs to show them.
-struct SoundOption: Identifiable, Hashable {
-    let id: String          // bundled mp3 name, also the saved "audioFile" value
-    let name: String
-    let symbol: String
-    let tint: Color         // leans the orb's glow slightly; the background never changes
+// The bundled loops. The raw value is the mp3's name and what's saved in settings and Shortcuts, so don't rename the cases.
+enum Sound: String, CaseIterable {
+    case whiteNoise, rainWindow, rainGarage, trees
+
+    var name: String {
+        switch self {
+        case .whiteNoise: "Noise"
+        case .rainWindow: "Rain"
+        case .rainGarage: "Rain 2"
+        case .trees: "Trees"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .whiteNoise: "waveform"
+        case .rainWindow: "cloud.rain"
+        case .rainGarage: "cloud.heavyrain"
+        case .trees: "tree"
+        }
+    }
+
+    // Leans the orb's glow slightly; the background never changes.
+    var tint: Color {
+        switch self {
+        case .whiteNoise: Color(hex: 0xEBB48C)
+        case .rainWindow: Color(hex: 0xD9925F)
+        case .rainGarage: Color(hex: 0xC98458)
+        case .trees: Color(hex: 0xC9A04A)
+        }
+    }
 }
 
 struct NoiseColorOption: Identifiable, Hashable {
@@ -21,13 +46,6 @@ struct NoiseColorOption: Identifiable, Hashable {
 }
 
 enum SoundCatalog {
-    static let sounds: [SoundOption] = [
-        SoundOption(id: "whiteNoise", name: "Noise", symbol: "waveform", tint: Color(hex: 0xEBB48C)),
-        SoundOption(id: "rainWindow", name: "Rain", symbol: "cloud.rain", tint: Color(hex: 0xD9925F)),
-        SoundOption(id: "rainGarage", name: "Rain 2", symbol: "cloud.heavyrain", tint: Color(hex: 0xC98458)),
-        SoundOption(id: "trees", name: "Trees", symbol: "tree", tint: Color(hex: 0xC9A04A)),
-    ]
-
     static let noiseColors: [NoiseColorOption] = [
         NoiseColorOption(id: "white", name: "White"),
         NoiseColorOption(id: "pink", name: "Pink"),
@@ -36,8 +54,4 @@ enum SoundCatalog {
         NoiseColorOption(id: "blue", name: "Blue"),
         NoiseColorOption(id: "violet", name: "Violet"),
     ]
-
-    static func sound(_ id: String) -> SoundOption {
-        sounds.first { $0.id == id } ?? sounds[0]
-    }
 }
