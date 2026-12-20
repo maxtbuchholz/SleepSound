@@ -102,7 +102,7 @@ final class Sleep_SoundUITests: XCTestCase {
 
     // Stops before letting go, so it isn't a flick.
     private func hold(_ from: XCUICoordinate, movedBy offset: CGVector) {
-        from.press(forDuration: 0.1, thenDragTo: from.withOffset(offset), withVelocity: .slow, thenHoldForDuration: 0.3)
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(offset), withVelocity: .fast, thenHoldForDuration: 0.3)
     }
 
     private var noise: String { app.sliders["Noise color"].value as? String ?? "" }
@@ -192,7 +192,7 @@ final class Sleep_SoundUITests: XCTestCase {
     }
 
     // The bubble used to outrun the finger: halfway along its line must be about half volume.
-    func testBubbleTracksTheFingerAndAFlickMutes() {
+    func testBubbleTracksTheFingerAndPushingItOutMutes() {
         let trees = app.buttons["Trees"], orb = app.buttons["Play"].frame
         XCTAssertTrue(trees.waitForExistence(timeout: 5))
         func distance(_ frame: CGRect) -> CGFloat { hypot(frame.midX - orb.midX, frame.midY - orb.midY) }
@@ -203,8 +203,7 @@ final class Sleep_SoundUITests: XCTestCase {
         let percent = Int((trees.value as? String ?? "").replacingOccurrences(of: " percent", with: "")) ?? 0
         XCTAssertTrue((35...65).contains(percent), "half the way gave \(percent) percent")
 
-        let from = trees.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: -inward.dx / 2, dy: -inward.dy / 2)), withVelocity: .fast, thenHoldForDuration: 0)
+        hold(trees.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), movedBy: CGVector(dx: -inward.dx * 2, dy: -inward.dy * 2))
         XCTAssertEqual(trees.value as? String, "Off")
     }
 

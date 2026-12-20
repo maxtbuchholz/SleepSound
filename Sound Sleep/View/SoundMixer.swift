@@ -77,8 +77,8 @@ private struct SoundBubble: View {
     let spoke: Spoke
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    // The level when the finger landed, and where the finger is now (unclamped).
-    @State private var drag: (start: Float, level: CGFloat)?
+    // The level when the finger landed, where the finger is now (unclamped), and when it last moved.
+    @State private var drag: (start: Float, level: CGFloat, moved: Date)?
     @GestureState private var touching = false
 
     private var saved: Float { viewModel.levels[sound] ?? 0 }
@@ -88,20 +88,24 @@ private struct SoundBubble: View {
         let level = drag?.level ?? CGFloat(saved)
         bubble
             .position(spoke.position(at: level))
+            // One gesture for both: with a separate tap, drags shorter than about 20 points counted as taps.
             .gesture(
                 DragGesture(minimumDistance: 4)
                     .updating($touching) { _, touching, _ in touching = true }
                     .onChanged { value in
                         let start = drag?.start ?? saved
                         let level = spoke.level(from: start, dragged: value.translation)
-                        drag = (start, level)
+                        drag = (start, level, .now)
                         viewModel.setLevel(Float(level), for: sound, publish: false)
                     }
                     .onEnded { value in
-                        guard let start = drag?.start else { return }
+                        guard let (start, _, moved) = drag else { return }
                         drag = nil
-                        viewModel.setLevel(spoke.landing(from: start, dragged: value.translation, predicted: value.predictedEndTranslation), for: sound)
+                        // SwiftUI keeps the old speed after the finger stops, so a rest before letting go isn't a flick.
+                        let rested = Date.now.timeIntervalSince(moved) > 0.1
+                        viewModel.setLevel(spoke.landing(from: start, dragged: value.translation, predicted: rested ? value.translation : value.predictedEndTranslation), for: sound)
                     }
+                    .exclusively(before: TapGesture().onEnded { solo() })
             )
             .onChange(of: touching) {
                 // The system took the touch away (a call, a sheet), so onEnded never came.
@@ -128,7 +132,6 @@ private struct SoundBubble: View {
         }
         .foregroundStyle(on ? theme.glow : theme.muted)
         .contentShape(.rect)
-        .onTapGesture { solo() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(sound.name)
         .accessibilityValue(on ? "\(Int((saved * 100).rounded())) percent" : "Off")
